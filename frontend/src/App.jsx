@@ -108,10 +108,12 @@ function HomeRoute() {
   // validação com o servidor ainda não terminou — espera antes de decidir
   // entre dashboard/login, senão manda pro /login mesmo com cookie válido
   // (era exatamente o bug: fechar e reabrir pedia login de novo à toa).
-  if (isValidating && hasAccountOnThisDevice()) return null
+  // (AppLoader, não "nada": se /auth/me demorar, a pessoa vê o carregando em vez de uma tela vazia — e o vigia de abertura
+  // (public/boot-guard.js) consegue distinguir "carregando" de "tela branca".)
+  if (isValidating && hasAccountOnThisDevice()) return <AppLoader />
 
   if (isLoggedIn()) return <Navigate to="/dashboard" replace />
-  if (hasAccountOnThisDevice()) return skipLandingReady ? <Navigate to="/login" replace /> : null
+  if (hasAccountOnThisDevice()) return skipLandingReady ? <Navigate to="/login" replace /> : <AppLoader />
   return <Landing />
 }
 

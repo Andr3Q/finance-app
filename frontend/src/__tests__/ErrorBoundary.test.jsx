@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import ErrorBoundary from '../components/ui/ErrorBoundary.jsx'
 
 // Suprime o log de erro que o React imprime no console para todo erro
@@ -68,5 +68,37 @@ describe('ErrorBoundary — guarda contra loop de reload em erro de chunk', () =
   test('sem erro nenhum, renderiza os filhos normalmente', () => {
     render(<ErrorBoundary><div>conteúdo normal</div></ErrorBoundary>)
     expect(screen.getByText('conteúdo normal')).toBeInTheDocument()
+  })
+})
+
+// Vigia de abertura (public/boot-guard.js): o ErrorBoundary avisa o servidor e oferece "limpar e recarregar".
+describe('ErrorBoundary — integração com o vigia de abertura', () => {
+  afterEach(() => { delete window.__nancyBoot })
+
+  test('erro de tela é avisado ao vigia (que manda ao servidor)', () => {
+    window.__nancyBoot = { reportReactError: vi.fn(), heal: vi.fn() }
+    render(<ErrorBoundary><ThrowGenericError /></ErrorBoundary>)
+    expect(window.__nancyBoot.reportReactError).toHaveBeenCalledWith('bug qualquer de render, não relacionado a chunk')
+  })
+
+  test('com o vigia presente, aparece "Limpar dados do app e recarregar" e ele limpa de forma forte', () => {
+    window.__nancyBoot = { reportReactError: vi.fn(), heal: vi.fn() }
+    render(<ErrorBoundary><ThrowGenericError /></ErrorBoundary>)
+    fireEvent.click(screen.getByRole('button', { name: /limpar dados do app e recarregar/i }))
+    expect(window.__nancyBoot.heal).toHaveBeenCalledWith(true)
+  })
+
+  test('sem o vigia (arquivo bloqueado), a tela de erro continua igual e nada quebra', () => {
+    expect(window.__nancyBoot).toBeUndefined()
+    render(<ErrorBoundary><ThrowGenericError /></ErrorBoundary>)
+    expect(screen.getByText(/algo deu errado/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Recarregar' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /limpar dados/i })).not.toBeInTheDocument()
+  })
+
+  test('se o aviso ao vigia falhar, a tela de erro aparece do mesmo jeito', () => {
+    window.__nancyBoot = { reportReactError: () => { throw new Error('vigia quebrado') }, heal: vi.fn() }
+    render(<ErrorBoundary><ThrowGenericError /></ErrorBoundary>)
+    expect(screen.getByText(/algo deu errado/i)).toBeInTheDocument()
   })
 })
