@@ -19,6 +19,10 @@ const HISTORY = [
   { paymentId: 'p1', plan: 'pro',   period: 'monthly', processedAt: '2026-07-20T15:00:00Z', amount: 9.9,  method: null,  cardLast4: null },
 ]
 const FUTURE = '2026-11-20T15:00:00Z'
+// "Hoje" CONGELADO em 10/11/2026: FUTURE (20/11/2026) precisa continuar no futuro para sempre. Sem isso, esta suíte passou a falhar em 30/11/2026
+// (a data fixa virou passado, o plano "venceu" e o cartão mostrava outra coisa): bomba-relógio achada pelo painel de funcionalidades.
+// Só a data é falsa (toFake: ['Date']): timers e promessas seguem reais, então userEvent e findBy* continuam funcionando.
+const HOJE = new Date('2026-11-10T12:00:00Z')
 function Where() { const l = useLocation(); return <div data-testid="where">{l.pathname}</div> }
 function setup(user = {}) {
   const u = { id: 'u-pg', name: 'Ana', plan: 'elite', isOnTrial: false, planExpiresAt: FUTURE, ...user }
@@ -36,11 +40,12 @@ function setup(user = {}) {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: HOJE })
   vi.clearAllMocks(); sessionStorage.clear(); localStorage.clear(); setDesktop(true)
   paymentsAPI.history.mockResolvedValue({ data: HISTORY })
   authAPI.downgradeFree.mockResolvedValue({ data: {} })
 })
-afterEach(() => { delete window.matchMedia })
+afterEach(() => { delete window.matchMedia; vi.useRealTimers() })
 
 describe('Pagamentos no desktop (design "Nancy Desktop", tela 31)', () => {
   it('menu da conta (Pagamentos aceso), plano com o último valor, até quando vale e a forma de pagamento', async () => {
