@@ -15,9 +15,9 @@ afterEach(() => { delete window.matchMedia })
 describe('Esqueci a senha no desktop (design "Nancy Desktop", tela 05)', () => {
   it('layout do desktop: painel azul sem cartões, título, texto e campo do design; Voltar leva ao login', () => {
     const { container } = setup()
-    expect(container.querySelector('.ad-split')).toBeInTheDocument()
-    expect(container.querySelector('.ad-hero')).toHaveClass('ad-hero--form')
-    expect(container.querySelector('.ad-cards')).not.toBeInTheDocument()
+    expect(container.querySelector('.dauth-split')).toBeInTheDocument()
+    expect(container.querySelector('.dauth-hero')).toHaveClass('dauth-hero--form')
+    expect(container.querySelector('.dauth-cards')).not.toBeInTheDocument()
     expect(container.querySelector('.lw-page')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Esqueceu a senha?' })).toBeInTheDocument()
     expect(screen.getByText('Enviamos um link para você criar uma nova.')).toBeInTheDocument()
@@ -63,13 +63,13 @@ describe('Esqueci a senha no desktop (design "Nancy Desktop", tela 05)', () => {
     const { container } = setup()
     await userEvent.type(screen.getByLabelText('E-mail da conta'), 'ana@test.com')
     fireEvent.submit(container.querySelector('form'))
-    await waitFor(() => expect(container.querySelector('.ad-btn-primary')).toBeDisabled())
+    await waitFor(() => expect(container.querySelector('.dauth-btn-primary')).toBeDisabled())
   })
 
   it('no celular continua a tela do celular', () => {
     setDesktop(false)
     const { container } = setup()
     expect(container.querySelector('.lw-page')).toBeInTheDocument()
-    expect(container.querySelector('.ad-split')).not.toBeInTheDocument()
+    expect(container.querySelector('.dauth-split')).not.toBeInTheDocument()
   })
 })

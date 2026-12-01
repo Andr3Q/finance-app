@@ -14,13 +14,13 @@ const box = (page, sel) => page.evaluate((s) => { const b = document.querySelect
 
 test('medidas do design: painel azul 46% + 112px, formulário de 420px, campo de 50px, botão de 52px, título de 36px', async ({ page }) => {
   await open(page)
-  expect(await box(page, '.ad-hero')).toMatchObject({ x: 0, w: 774.4, h: 900 })
-  expect(await box(page, '.ad-panel-inner')).toMatchObject({ x: 897.2, w: 420 })
+  expect(await box(page, '.dauth-hero')).toMatchObject({ x: 0, w: 774.4, h: 900 })
+  expect(await box(page, '.dauth-panel-inner')).toMatchObject({ x: 897.2, w: 420 })
   expect((await box(page, '#f-email')).h).toBe(50)
-  expect((await box(page, '.ad-btn-primary')).h).toBe(52)
+  expect((await box(page, '.dauth-btn-primary')).h).toBe(52)
   await expect(page.getByRole('heading', { level: 2, name: 'Esqueceu a senha?' })).toHaveCSS('font-size', '36px')
   await expect(page.getByText('E-mail da conta')).toBeVisible()
-  await expect(page.locator('.ad-btn-primary')).toHaveCSS('background-color', 'rgb(21, 70, 255)')
+  await expect(page.locator('.dauth-btn-primary')).toHaveCSS('background-color', 'rgb(21, 70, 255)')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1440)
 })
 
@@ -65,5 +65,5 @@ test('erro do servidor aparece e Voltar leva ao login; no celular continua a tel
   await page.goto('/forgot-password')
   await expect(page.locator('#app-splash')).toHaveCount(0, { timeout: 20000 })
   await expect(page.locator('.lw-page')).toBeVisible()
-  await expect(page.locator('.ad-split')).toHaveCount(0)
+  await expect(page.locator('.dauth-split')).toHaveCount(0)
 })

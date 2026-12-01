@@ -19,76 +19,76 @@ export default function OnboardingDesktop({ ctx }) {
   const canAdd = !!bName.trim() && parseFloat(bAmount) > 0 && !saving && !budgetErr
 
   return (
-    <div className="ad-ob">
-      <main className="ad-split">
+    <div className="dauth-ob">
+      <main className="dauth-split">
         <DesktopAuthHero variant="form" />
-        <section className="ad-panel" aria-labelledby="ad-ob-title">
-          <div className="ad-panel-inner">
-            <button type="button" className="ad-back" onClick={handleBack} disabled={saving} aria-label="Voltar">
+        <section className="dauth-panel" aria-labelledby="dauth-ob-title">
+          <div className="dauth-panel-inner">
+            <button type="button" className="dauth-back" onClick={handleBack} disabled={saving} aria-label="Voltar">
               <ProtoIcon name="back" size={20} />Voltar
             </button>
-            <div className="ad-dots" role="img" aria-label={`Etapa ${step} de 3`}>
-              {[1, 2, 3].map(s => <span key={s} className={`ad-dot${s <= step ? ' on' : ''}${s === step ? ' cur' : ''}`} />)}
+            <div className="dauth-dots" role="img" aria-label={`Etapa ${step} de 3`}>
+              {[1, 2, 3].map(s => <span key={s} className={`dauth-dot${s <= step ? ' on' : ''}${s === step ? ' cur' : ''}`} />)}
             </div>
-            <h2 id="ad-ob-title" className="ad-form-title">Vamos começar</h2>
-            <p className="ad-form-sub">{QUESTIONS[step]}</p>
+            <h2 id="dauth-ob-title" className="dauth-form-title">Vamos começar</h2>
+            <p className="dauth-form-sub">{QUESTIONS[step]}</p>
 
             {step === 1 && (
               <>
                 <input
-                  type="number" className="ad-input ad-money" placeholder="R$ 0,00" aria-label="Salário mensal"
+                  type="number" className="dauth-input dauth-money" placeholder="R$ 0,00" aria-label="Salário mensal"
                   aria-invalid={salaryErr ? 'true' : undefined} aria-describedby={salaryErr ? 'ob-salary-err' : undefined}
                   min="0" max="999999999" value={salary} onChange={onSalary} autoFocus
                 />
-                {salaryErr && <span id="ob-salary-err" className="ad-error" role="alert">{salaryErr}</span>}
+                {salaryErr && <span id="ob-salary-err" className="dauth-error" role="alert">{salaryErr}</span>}
               </>
             )}
 
             {step === 2 && (
               <>
                 {budgetsAdded > 0 && (
-                  <span className="ad-added" role="status"><ProtoIcon name="check" size={16} />{budgetsAdded} {budgetsAdded === 1 ? 'conta adicionada' : 'contas adicionadas'}</span>
+                  <span className="dauth-added" role="status"><ProtoIcon name="check" size={16} />{budgetsAdded} {budgetsAdded === 1 ? 'conta adicionada' : 'contas adicionadas'}</span>
                 )}
                 <input
-                  id="ob-bname" type="text" className="ad-input" placeholder="Ex.: Aluguel" aria-label="Nome da conta fixa"
+                  id="ob-bname" type="text" className="dauth-input" placeholder="Ex.: Aluguel" aria-label="Nome da conta fixa"
                   maxLength={60} value={bName} onChange={onBName} autoFocus
                 />
-                <div className="ad-chips">
-                  {BILL_CHIPS.map(c => <button key={c} type="button" className="ad-chip" onClick={() => onBName({ target: { value: c } })}>{c}</button>)}
+                <div className="dauth-chips">
+                  {BILL_CHIPS.map(c => <button key={c} type="button" className="dauth-chip" onClick={() => onBName({ target: { value: c } })}>{c}</button>)}
                 </div>
                 <input
-                  id="ob-bamount" type="number" className="ad-input" placeholder="Valor mensal (R$)" aria-label="Valor da conta fixa"
+                  id="ob-bamount" type="number" className="dauth-input" placeholder="Valor mensal (R$)" aria-label="Valor da conta fixa"
                   min="0.01" value={bAmount} onChange={onBAmount}
                 />
-                {budgetErr && <span className="ad-warn" role="alert">{budgetErr}</span>}
-                <button type="button" className="ad-btn-secondary ad-btn--form" onClick={handleAddBudget} disabled={!canAdd}>
+                {budgetErr && <span className="dauth-warn" role="alert">{budgetErr}</span>}
+                <button type="button" className="dauth-btn-secondary dauth-btn--form" onClick={handleAddBudget} disabled={!canAdd}>
                   {saving ? '...' : '+ Adicionar conta'}
                 </button>
-                {contaErr && <span className="ad-error" role="alert">{contaErr}</span>}
+                {contaErr && <span className="dauth-error" role="alert">{contaErr}</span>}
               </>
             )}
 
             {step === 3 && (
               <>
                 <input
-                  id="ob-gtitle" type="text" className="ad-input" placeholder="Ex.: Reserva de emergência" aria-label="Nome da meta"
+                  id="ob-gtitle" type="text" className="dauth-input" placeholder="Ex.: Reserva de emergência" aria-label="Nome da meta"
                   maxLength={80} value={gTitle} onChange={onGTitle} autoFocus
                 />
-                <div className="ad-chips">
-                  {GOAL_CHIPS.map(c => <button key={c} type="button" className="ad-chip ad-chip--green" onClick={() => onGTitle({ target: { value: c } })}>{c}</button>)}
+                <div className="dauth-chips">
+                  {GOAL_CHIPS.map(c => <button key={c} type="button" className="dauth-chip dauth-chip--green" onClick={() => onGTitle({ target: { value: c } })}>{c}</button>)}
                 </div>
                 <input
-                  id="ob-gamount" type="number" className="ad-input" placeholder="Valor-alvo (R$)" aria-label="Valor-alvo da meta"
+                  id="ob-gamount" type="number" className="dauth-input" placeholder="Valor-alvo (R$)" aria-label="Valor-alvo da meta"
                   min="0.01" value={gAmount} onChange={onGAmount}
                 />
-                {goalErr && <span className="ad-error" role="alert">{goalErr}</span>}
+                {goalErr && <span className="dauth-error" role="alert">{goalErr}</span>}
               </>
             )}
 
-            <button type="button" className="ad-btn-primary ad-btn--form ad-btn--next" onClick={handleNext} disabled={saving}>
+            <button type="button" className="dauth-btn-primary dauth-btn--form dauth-btn--next" onClick={handleNext} disabled={saving}>
               {saving ? <span className="auth-spinner" /> : step < 3 ? 'Continuar' : 'Começar a usar a Nancy'}
             </button>
-            <button type="button" className="ad-skip" onClick={handleSkip} disabled={saving}>Pular por agora</button>
+            <button type="button" className="dauth-skip" onClick={handleSkip} disabled={saving}>Pular por agora</button>
           </div>
         </section>
       </main>

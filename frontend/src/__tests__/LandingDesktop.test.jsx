@@ -40,11 +40,11 @@ describe('Boas-vindas no desktop (design "Nancy Desktop", tela 02)', () => {
 
   it('o painel azul das telas com formulário não tem os cartões (só a Boas-vindas tem)', () => {
     const { container, rerender } = renderIn(<DesktopAuthHero variant="landing" />)
-    expect(container.querySelector('.ad-cards')).toBeInTheDocument()
-    expect(container.querySelector('.ad-hero')).toHaveClass('ad-hero--landing')
+    expect(container.querySelector('.dauth-cards')).toBeInTheDocument()
+    expect(container.querySelector('.dauth-hero')).toHaveClass('dauth-hero--landing')
     rerender(<MemoryRouter><DesktopAuthHero variant="form" /></MemoryRouter>)
-    expect(container.querySelector('.ad-cards')).not.toBeInTheDocument()
-    expect(container.querySelector('.ad-hero')).toHaveClass('ad-hero--form')
+    expect(container.querySelector('.dauth-cards')).not.toBeInTheDocument()
+    expect(container.querySelector('.dauth-hero')).toHaveClass('dauth-hero--form')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Seu dinheiro, saudável.')
   })
 })
@@ -53,7 +53,7 @@ describe('Landing escolhe o layout pelo tamanho da tela', () => {
   it('janela larga: layout do desktop (e não o do celular)', () => {
     setDesktop(true)
     const { container } = renderIn(<Landing />)
-    expect(container.querySelector('.ad-split')).toBeInTheDocument()
+    expect(container.querySelector('.dauth-split')).toBeInTheDocument()
     expect(container.querySelector('.lw-page')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Comece grátis.' })).toBeInTheDocument()
   })
@@ -62,7 +62,7 @@ describe('Landing escolhe o layout pelo tamanho da tela', () => {
     setDesktop(false)
     const { container } = renderIn(<Landing />)
     expect(container.querySelector('.lw-page')).toBeInTheDocument()
-    expect(container.querySelector('.ad-split')).not.toBeInTheDocument()
+    expect(container.querySelector('.dauth-split')).not.toBeInTheDocument()
     expect(screen.getByText('Grátis para sempre · Sem cartão de crédito')).toBeInTheDocument()
   })
 })

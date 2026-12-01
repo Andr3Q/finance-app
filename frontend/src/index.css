@@ -12354,156 +12354,156 @@ html[data-ck-open] .ib-wrap { display: none; } /* o aviso de instalar o app espe
    No protótipo o painel branco (conteúdo de 420px + 2×40) passa 65px da janela e os botões saem cortados; aqui o conteúdo
    encolhe para caber (min(420px, 100%)) e o resto é idêntico.
    ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
-.ad-split { min-height: 100vh; min-height: 100dvh; display: flex; background: #fff; color: var(--nd-ink); font-family: var(--nd-font); }
-.ad-hero {
+.dauth-split { min-height: 100vh; min-height: 100dvh; display: flex; background: #fff; color: var(--nd-ink); font-family: var(--nd-font); }
+.dauth-hero {
   position: relative; flex: none; overflow: hidden; display: flex; flex-direction: column; gap: 26px;
   padding: 44px 56px calc(44px + var(--ck-pad, 0px)); /* --ck-pad: só existe enquanto o aviso de cookies está aberto */
   background: var(--nd-blue); color: #fff;
 }
 /* Nos 1440px do design vale exatamente 62% (ou 46%) + 112px. Em janelas menores o painel branco nunca fica com menos de 420px
    (sem isso, aos 1024px o formulário ficava com 197px). */
-.ad-hero--landing { width: min(calc(62% + 112px), calc(100% - 420px)); }
-.ad-hero--form    { width: min(calc(46% + 112px), calc(100% - 420px)); }
-.ad-hero-glow {
+.dauth-hero--landing { width: min(calc(62% + 112px), calc(100% - 420px)); }
+.dauth-hero--form    { width: min(calc(46% + 112px), calc(100% - 420px)); }
+.dauth-hero-glow {
   position: absolute; width: 800px; height: 800px; border-radius: 50%; left: -260px; bottom: -460px; pointer-events: none;
   background: radial-gradient(circle, rgba(59,227,160,.4) 0%, rgba(59,227,160,0) 65%);
 }
-.ad-brand { position: relative; display: flex; align-items: center; gap: 12px; }
-.ad-brand .nancy-mark { width: 44px; height: 44px; }
-.ad-brand-name { font: 800 28px var(--nd-font); letter-spacing: -.04em; }
-.ad-hero-main { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+.dauth-brand { position: relative; display: flex; align-items: center; gap: 12px; }
+.dauth-brand .nancy-mark { width: 44px; height: 44px; }
+.dauth-brand-name { font: 800 28px var(--nd-font); letter-spacing: -.04em; }
+.dauth-hero-main { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
 /* 84px a partir de 1440px de largura (o do design); em janelas menores o título acompanha a largura */
-.ad-headline { font: 800 clamp(52px, 5.834vw, 84px)/.96 var(--nd-font); letter-spacing: -.05em; text-wrap: balance; }
-.ad-hero--form .ad-headline { font-size: clamp(44px, 4.167vw, 60px); }
-.ad-headline span { color: var(--nd-mint); }
-.ad-lead { max-width: 520px; font: 500 18px/1.5 var(--nd-font); opacity: .86; }
-.ad-cards { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; }
-.ad-card-balance {
+.dauth-headline { font: 800 clamp(52px, 5.834vw, 84px)/.96 var(--nd-font); letter-spacing: -.05em; text-wrap: balance; }
+.dauth-hero--form .dauth-headline { font-size: clamp(44px, 4.167vw, 60px); }
+.dauth-headline span { color: var(--nd-mint); }
+.dauth-lead { max-width: 520px; font: 500 18px/1.5 var(--nd-font); opacity: .86; }
+.dauth-cards { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; }
+.dauth-card-balance {
   width: 344px; display: flex; flex-direction: column; gap: 10px; padding: 22px; border-radius: 24px; /* 300 + 2×22 (content-box no protótipo) */
   background: #fff; color: var(--nd-ink); transform: rotate(-3deg); box-shadow: 0 30px 60px rgba(7,19,48,.3);
 }
-.ad-card-label { font: 400 13px/1.5 var(--nd-font); color: var(--nd-muted); }
-.ad-card-value { font: 800 34px var(--nd-font); letter-spacing: -.03em; }
-.ad-card-bar { height: 8px; border-radius: 99px; background: #E9FBF2; }
-.ad-card-bar div { width: 68%; height: 100%; border-radius: 99px; background: var(--nd-green); }
-.ad-card-tags { display: flex; gap: 6px; }
-.ad-tag { padding: 4px 9px; border-radius: 99px; font: 600 11px var(--nd-font); }
-.ad-tag--blue  { background: #EEF3FF; color: var(--nd-blue); }
-.ad-tag--green { background: #E9FBF2; color: #087A52; }
-.ad-card-ai {
+.dauth-card-label { font: 400 13px/1.5 var(--nd-font); color: var(--nd-muted); }
+.dauth-card-value { font: 800 34px var(--nd-font); letter-spacing: -.03em; }
+.dauth-card-bar { height: 8px; border-radius: 99px; background: #E9FBF2; }
+.dauth-card-bar div { width: 68%; height: 100%; border-radius: 99px; background: var(--nd-green); }
+.dauth-card-tags { display: flex; gap: 6px; }
+.dauth-tag { padding: 4px 9px; border-radius: 99px; font: 600 11px var(--nd-font); }
+.dauth-tag--blue  { background: #EEF3FF; color: var(--nd-blue); }
+.dauth-tag--green { background: #E9FBF2; color: #087A52; }
+.dauth-card-ai {
   width: 296px; align-self: flex-end; display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: 20px; /* 260 + 2×18 */
   background: #071330; transform: rotate(3deg);
 }
-.ad-card-ai-title { display: flex; align-items: center; gap: 8px; font: 700 13px var(--nd-font); }
-.ad-card-ai-title > span { display: flex; color: var(--nd-mint); }
-.ad-card-ai-text { font: 500 14px/1.45 var(--nd-font); }
-.ad-card-ai-text b { color: var(--nd-mint); }
-.ad-pills { position: relative; display: flex; flex-wrap: wrap; gap: 10px; list-style: none; }
-.ad-pills li { padding: 8px 14px; border-radius: 99px; background: rgba(255,255,255,.14); font: 600 13px var(--nd-font); }
+.dauth-card-ai-title { display: flex; align-items: center; gap: 8px; font: 700 13px var(--nd-font); }
+.dauth-card-ai-title > span { display: flex; color: var(--nd-mint); }
+.dauth-card-ai-text { font: 500 14px/1.45 var(--nd-font); }
+.dauth-card-ai-text b { color: var(--nd-mint); }
+.dauth-pills { position: relative; display: flex; flex-wrap: wrap; gap: 10px; list-style: none; }
+.dauth-pills li { padding: 8px 14px; border-radius: 99px; background: rgba(255,255,255,.14); font: 600 13px var(--nd-font); }
 
-.ad-panel { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 40px 40px calc(40px + var(--ck-pad, 0px)); background: #fff; }
-.ad-panel-inner { width: min(420px, 100%); display: flex; flex-direction: column; gap: 14px; }
-.ad-title { font: 800 40px/1.02 var(--nd-font); letter-spacing: -.04em; }
-.ad-sub { font: 400 15px/1.5 var(--nd-font); color: var(--nd-muted); }
-.ad-btn-primary, .ad-btn-secondary {
+.dauth-panel { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 40px 40px calc(40px + var(--ck-pad, 0px)); background: #fff; }
+.dauth-panel-inner { width: min(420px, 100%); display: flex; flex-direction: column; gap: 14px; }
+.dauth-title { font: 800 40px/1.02 var(--nd-font); letter-spacing: -.04em; }
+.dauth-sub { font: 400 15px/1.5 var(--nd-font); color: var(--nd-muted); }
+.dauth-btn-primary, .dauth-btn-secondary {
   flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; text-decoration: none; cursor: pointer;
 }
-.ad-btn-primary   { height: 54px; padding: 0 20px; background: var(--nd-blue); color: #fff; font: 700 15px var(--nd-font); }
+.dauth-btn-primary   { height: 54px; padding: 0 20px; background: var(--nd-blue); color: #fff; font: 700 15px var(--nd-font); }
 /* 54px de miolo + 2×1,5px de borda (content-box no protótipo) */
-.ad-btn-secondary { height: 57px; padding: 0 18px; background: #fff; color: var(--nd-blue); border: 1.5px solid #C9D9FF; font: 600 14px var(--nd-font); }
-.ad-btn-primary:focus-visible, .ad-btn-secondary:focus-visible { outline: 2px solid var(--nd-blue); outline-offset: 2px; }
-.ad-legal { margin-top: 6px; text-align: center; font: 400 13px/1.5 var(--nd-font); color: var(--nd-muted); }
-.ad-legal a { color: inherit; text-decoration: none; }
-.ad-legal a:hover, .ad-legal a:focus-visible { text-decoration: underline; }
+.dauth-btn-secondary { height: 57px; padding: 0 18px; background: #fff; color: var(--nd-blue); border: 1.5px solid #C9D9FF; font: 600 14px var(--nd-font); }
+.dauth-btn-primary:focus-visible, .dauth-btn-secondary:focus-visible { outline: 2px solid var(--nd-blue); outline-offset: 2px; }
+.dauth-legal { margin-top: 6px; text-align: center; font: 400 13px/1.5 var(--nd-font); color: var(--nd-muted); }
+.dauth-legal a { color: inherit; text-decoration: none; }
+.dauth-legal a:hover, .dauth-legal a:focus-visible { text-decoration: underline; }
 
 /* ── Entrar / formulários no desktop (tela 03): textos e campos do painel branco ── */
-.ad-back { display: flex; align-items: center; gap: 6px; align-self: flex-start; font: 600 13px var(--nd-font); color: var(--nd-muted); text-decoration: none; }
-.ad-back:hover { color: var(--nd-ink); }
-.ad-form-title { font: 800 36px/1.04 var(--nd-font); letter-spacing: -.04em; }
-.ad-form-sub { margin-bottom: 6px; font: 400 15px/1.5 var(--nd-font); color: var(--nd-muted); }
-.ad-form { display: flex; flex-direction: column; gap: 14px; }
-.ad-field { display: flex; flex-direction: column; gap: 14px; }
-.ad-label { font: 600 12px var(--nd-font); color: var(--nd-muted); }
-.ad-input {
+.dauth-back { display: flex; align-items: center; gap: 6px; align-self: flex-start; font: 600 13px var(--nd-font); color: var(--nd-muted); text-decoration: none; }
+.dauth-back:hover { color: var(--nd-ink); }
+.dauth-form-title { font: 800 36px/1.04 var(--nd-font); letter-spacing: -.04em; }
+.dauth-form-sub { margin-bottom: 6px; font: 400 15px/1.5 var(--nd-font); color: var(--nd-muted); }
+.dauth-form { display: flex; flex-direction: column; gap: 14px; }
+.dauth-field { display: flex; flex-direction: column; gap: 14px; }
+.dauth-label { font: 600 12px var(--nd-font); color: var(--nd-muted); }
+.dauth-input {
   box-sizing: border-box; width: 100%; min-width: 0; height: 50px; padding: 0 14px; border-radius: 12px; outline: none;
   background: #F4F7FC; border: 1.5px solid var(--nd-line-2); font: 500 14px var(--nd-font); color: var(--nd-ink);
 }
 /* o protótipo não define a cor do exemplo: vale a padrão do navegador (#757575 no Chrome; calibrado pela tinta do print) */
-.ad-input::placeholder { color: #757575; opacity: 1; }
-.ad-input:focus { border-color: var(--nd-blue); background: #fff; }
-.ad-input.err { border-color: #D6334A; }
-.ad-error { font: 500 13px var(--nd-font); color: #D6334A; }
-.ad-field .ad-error { margin-top: -8px; } /* erro do campo fica colado nele (o erro geral segue o ritmo de 14px do design) */
-.ad-forgot { align-self: flex-end; font: 600 13px var(--nd-font); color: var(--nd-blue); text-decoration: none; }
-.ad-forgot:hover { text-decoration: underline; }
+.dauth-input::placeholder { color: #757575; opacity: 1; }
+.dauth-input:focus { border-color: var(--nd-blue); background: #fff; }
+.dauth-input.err { border-color: #D6334A; }
+.dauth-error { font: 500 13px var(--nd-font); color: #D6334A; }
+.dauth-field .dauth-error { margin-top: -8px; } /* erro do campo fica colado nele (o erro geral segue o ritmo de 14px do design) */
+.dauth-forgot { align-self: flex-end; font: 600 13px var(--nd-font); color: var(--nd-blue); text-decoration: none; }
+.dauth-forgot:hover { text-decoration: underline; }
 /* botões das telas com formulário: Entrar 52px; o secundário 52 + 2×1,5 de borda (content-box no protótipo) */
-.ad-btn--form.ad-btn-primary   { height: 52px; font-size: 14px; border: none; }
-.ad-btn--form.ad-btn-secondary { height: 55px; }
-.ad-btn-primary:disabled, .ad-btn-secondary:disabled { cursor: not-allowed; }
-.ad-btn-secondary:disabled { opacity: .55; }
-.ad-btn-primary:disabled { opacity: .75; }
-.ad-or { display: flex; align-items: center; gap: 10px; font: 500 12px var(--nd-font); color: var(--nd-hint); }
-.ad-or::before, .ad-or::after { content: ''; flex: 1; height: 1px; background: var(--nd-line-2); }
-.ad-foot { text-align: center; font: 400 13px/1.5 var(--nd-font); color: var(--nd-muted); }
-.ad-foot a { color: var(--nd-blue); font-weight: 700; text-decoration: none; }
-.ad-foot a:hover { text-decoration: underline; }
-.ad-notice { padding: 10px 14px; border-radius: 12px; background: #E9FBF2; color: #087A52; font: 500 13px/1.5 var(--nd-font); }
+.dauth-btn--form.dauth-btn-primary   { height: 52px; font-size: 14px; border: none; }
+.dauth-btn--form.dauth-btn-secondary { height: 55px; }
+.dauth-btn-primary:disabled, .dauth-btn-secondary:disabled { cursor: not-allowed; }
+.dauth-btn-secondary:disabled { opacity: .55; }
+.dauth-btn-primary:disabled { opacity: .75; }
+.dauth-or { display: flex; align-items: center; gap: 10px; font: 500 12px var(--nd-font); color: var(--nd-hint); }
+.dauth-or::before, .dauth-or::after { content: ''; flex: 1; height: 1px; background: var(--nd-line-2); }
+.dauth-foot { text-align: center; font: 400 13px/1.5 var(--nd-font); color: var(--nd-muted); }
+.dauth-foot a { color: var(--nd-blue); font-weight: 700; text-decoration: none; }
+.dauth-foot a:hover { text-decoration: underline; }
+.dauth-notice { padding: 10px 14px; border-radius: 12px; background: #E9FBF2; color: #087A52; font: 500 13px/1.5 var(--nd-font); }
 
 /* ── Criar conta no desktop (tela 04): força da senha e aceite dos termos ── */
-.ad-strength { display: flex; align-items: center; gap: 10px; }
-.ad-strength-track { flex: 1; height: 6px; border-radius: 99px; background: #EEF3FF; overflow: hidden; }
-.ad-strength-track div { height: 100%; border-radius: 99px; transition: width .3s; }
-.ad-strength-label { font: 600 12px var(--nd-font); }
-.ad-terms { position: relative; display: flex; align-items: center; gap: 10px; cursor: pointer; font: 400 13px/1.4 var(--nd-font); color: #2A3555; }
-.ad-terms a { color: inherit; text-decoration: none; }
-.ad-terms a:hover, .ad-terms a:focus-visible { text-decoration: underline; }
+.dauth-strength { display: flex; align-items: center; gap: 10px; }
+.dauth-strength-track { flex: 1; height: 6px; border-radius: 99px; background: #EEF3FF; overflow: hidden; }
+.dauth-strength-track div { height: 100%; border-radius: 99px; transition: width .3s; }
+.dauth-strength-label { font: 600 12px var(--nd-font); }
+.dauth-terms { position: relative; display: flex; align-items: center; gap: 10px; cursor: pointer; font: 400 13px/1.4 var(--nd-font); color: #2A3555; }
+.dauth-terms a { color: inherit; text-decoration: none; }
+.dauth-terms a:hover, .dauth-terms a:focus-visible { text-decoration: underline; }
 /* z-index: o ícone escondido (opacity) também cria camada e, vindo depois no HTML, ficava por cima da caixa de clique */
-.ad-terms-input { position: absolute; z-index: 1; opacity: 0; width: 25px; height: 25px; margin: 0; cursor: pointer; }
+.dauth-terms-input { position: absolute; z-index: 1; opacity: 0; width: 25px; height: 25px; margin: 0; cursor: pointer; }
 /* 22px de miolo + 2×1,5px de borda = 25px (content-box no protótipo) */
-.ad-terms-box {
+.dauth-terms-box {
   flex: none; width: 25px; height: 25px; display: flex; align-items: center; justify-content: center; border-radius: 7px;
   background: #fff; border: 1.5px solid #C9D9FF; color: #fff;
 }
-.ad-terms-box svg { opacity: 0; }
-.ad-terms-input:checked + .ad-terms-box { background: var(--nd-blue); border-color: var(--nd-blue); }
-.ad-terms-input:checked + .ad-terms-box svg { opacity: 1; }
-.ad-terms-input:focus-visible + .ad-terms-box { outline: 2px solid var(--nd-blue); outline-offset: 2px; }
+.dauth-terms-box svg { opacity: 0; }
+.dauth-terms-input:checked + .dauth-terms-box { background: var(--nd-blue); border-color: var(--nd-blue); }
+.dauth-terms-input:checked + .dauth-terms-box svg { opacity: 1; }
+.dauth-terms-input:focus-visible + .dauth-terms-box { outline: 2px solid var(--nd-blue); outline-offset: 2px; }
 
 /* ── Esqueci a senha no desktop (tela 05): aviso de e-mail enviado ── */
-.ad-sent { display: flex; align-items: center; gap: 12px; padding: 18px; border-radius: 16px; background: #E9FBF2; color: #087A52; font: 600 14px/1.45 var(--nd-font); }
+.dauth-sent { display: flex; align-items: center; gap: 12px; padding: 18px; border-radius: 16px; background: #E9FBF2; color: #087A52; font: 600 14px/1.45 var(--nd-font); }
 
 /* ── Confirme seu e-mail no desktop (tela 06) ── */
 /* campo do código: 72px, centralizado, Geist Mono 32px/700 com .4em de espaço entre os dígitos (como no protótipo) */
-.ad-code { height: 72px; padding: 0 14px; text-align: center; font: 700 32px var(--nd-mono); letter-spacing: .4em; }
-.ad-link-center { align-self: center; padding: 0; background: none; border: none; cursor: pointer; font: 600 13px var(--nd-font); color: var(--nd-blue); }
-.ad-link-center:hover { text-decoration: underline; }
-.ad-ok-msg { font: 600 13px var(--nd-font); color: #087A52; }
-.ad-sent--err { background: #FDECEF; color: #D6334A; }
-.ad-wait { display: flex; align-items: center; gap: 12px; font: 600 14px var(--nd-font); color: var(--nd-muted); }
-.ad-spin { width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid #E1E8F5; border-top-color: var(--nd-blue); animation: lauth-spin .7s linear infinite; }
+.dauth-code { height: 72px; padding: 0 14px; text-align: center; font: 700 32px var(--nd-mono); letter-spacing: .4em; }
+.dauth-link-center { align-self: center; padding: 0; background: none; border: none; cursor: pointer; font: 600 13px var(--nd-font); color: var(--nd-blue); }
+.dauth-link-center:hover { text-decoration: underline; }
+.dauth-ok-msg { font: 600 13px var(--nd-font); color: #087A52; }
+.dauth-sent--err { background: #FDECEF; color: #D6334A; }
+.dauth-wait { display: flex; align-items: center; gap: 12px; font: 600 14px var(--nd-font); color: var(--nd-muted); }
+.dauth-spin { width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid #E1E8F5; border-top-color: var(--nd-blue); animation: lauth-spin .7s linear infinite; }
 
 /* ── Primeiros passos no desktop (tela 07): tela cheia com o painel azul, pontinhos de etapa e atalhos ── */
-.ad-ob { position: fixed; inset: 0; z-index: 1000; overflow: auto; background: #fff; }
-.ad-dots { display: flex; gap: 6px; }
-.ad-dot { height: 8px; width: 10px; border-radius: 99px; background: var(--nd-line-2); transition: width .3s, background .3s; }
-.ad-dot.on { background: var(--nd-blue); }
-.ad-dot.cur { width: 32px; }
+.dauth-ob { position: fixed; inset: 0; z-index: 1000; overflow: auto; background: #fff; }
+.dauth-dots { display: flex; gap: 6px; }
+.dauth-dot { height: 8px; width: 10px; border-radius: 99px; background: var(--nd-line-2); transition: width .3s, background .3s; }
+.dauth-dot.on { background: var(--nd-blue); }
+.dauth-dot.cur { width: 32px; }
 /* valor do salário: 64px e 26px/800 (o campo é numérico: sem as setinhas do navegador) */
-.ad-money { height: 64px; font: 800 26px var(--nd-font); -moz-appearance: textfield; appearance: textfield; }
-.ad-money::placeholder { font-weight: 800; }
-.ad-money::-webkit-outer-spin-button, .ad-money::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.ad-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.ad-chip { padding: 8px 12px; border: none; border-radius: 99px; background: #EEF3FF; color: var(--nd-blue); font: 600 12.5px var(--nd-font); cursor: pointer; }
-.ad-chip--green { background: #E9FBF2; color: #087A52; }
-.ad-chip:focus-visible { outline: 2px solid var(--nd-blue); outline-offset: 2px; }
-.ad-skip { align-self: center; padding: 0; background: none; border: none; cursor: pointer; font: 600 13px var(--nd-font); color: var(--nd-muted); }
-.ad-skip:hover { text-decoration: underline; }
-.ad-skip:disabled { cursor: not-allowed; opacity: .6; }
-.ad-btn--next { margin-top: 8px; }
-.ad-added { display: flex; align-items: center; gap: 6px; font: 600 13px var(--nd-font); color: #087A52; }
-.ad-warn { font: 500 13px var(--nd-font); color: #B26A00; }
-button.ad-back { background: none; border: none; padding: 0; cursor: pointer; }
-button.ad-back:disabled { cursor: not-allowed; opacity: .6; }
+.dauth-money { height: 64px; font: 800 26px var(--nd-font); -moz-appearance: textfield; appearance: textfield; }
+.dauth-money::placeholder { font-weight: 800; }
+.dauth-money::-webkit-outer-spin-button, .dauth-money::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.dauth-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dauth-chip { padding: 8px 12px; border: none; border-radius: 99px; background: #EEF3FF; color: var(--nd-blue); font: 600 12.5px var(--nd-font); cursor: pointer; }
+.dauth-chip--green { background: #E9FBF2; color: #087A52; }
+.dauth-chip:focus-visible { outline: 2px solid var(--nd-blue); outline-offset: 2px; }
+.dauth-skip { align-self: center; padding: 0; background: none; border: none; cursor: pointer; font: 600 13px var(--nd-font); color: var(--nd-muted); }
+.dauth-skip:hover { text-decoration: underline; }
+.dauth-skip:disabled { cursor: not-allowed; opacity: .6; }
+.dauth-btn--next { margin-top: 8px; }
+.dauth-added { display: flex; align-items: center; gap: 6px; font: 600 13px var(--nd-font); color: #087A52; }
+.dauth-warn { font: 500 13px var(--nd-font); color: #B26A00; }
+button.dauth-back { background: none; border: none; padding: 0; cursor: pointer; }
+button.dauth-back:disabled { cursor: not-allowed; opacity: .6; }
 
 /* ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
    ndh-* — Início no desktop (design "Nancy Desktop", tela 08): saldo + resumos + números + últimas transações à esquerda;

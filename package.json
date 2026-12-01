@@ -18,7 +18,8 @@
     "lint": "cd backend && npm run lint && cd ../frontend && npm run lint",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
-    "test:e2e:report": "playwright show-report"
+    "test:e2e:report": "playwright show-report",
+    "verificar:bloqueadores": "node scripts/verificar-bloqueadores.cjs"
   },
   "engines": {
     "node": ">=22"
