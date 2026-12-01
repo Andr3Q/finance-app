@@ -30,9 +30,9 @@ afterEach(() => { delete window.matchMedia; document.getElementById('app-splash'
 describe('Criar conta no desktop (design "Nancy Desktop", tela 04)', () => {
   it('layout do desktop: painel azul sem cartões e o formulário do design', () => {
     const { container } = setup()
-    expect(container.querySelector('.ad-split')).toBeInTheDocument()
-    expect(container.querySelector('.ad-hero')).toHaveClass('ad-hero--form')
-    expect(container.querySelector('.ad-cards')).not.toBeInTheDocument()
+    expect(container.querySelector('.dauth-split')).toBeInTheDocument()
+    expect(container.querySelector('.dauth-hero')).toHaveClass('dauth-hero--form')
+    expect(container.querySelector('.dauth-cards')).not.toBeInTheDocument()
     expect(container.querySelector('.lw-page')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Voltar' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('heading', { level: 2, name: 'Crie sua conta' })).toBeInTheDocument()
@@ -73,8 +73,8 @@ describe('Criar conta no desktop (design "Nancy Desktop", tela 04)', () => {
 
   it('barra de força: vazia no começo; Muito fraca → Forte (a senha que o servidor aceita) com a largura e a cor do design', async () => {
     const { container } = setup()
-    const fillEl = () => container.querySelector('.ad-strength-track div')
-    const label = () => container.querySelector('.ad-strength-label')
+    const fillEl = () => container.querySelector('.dauth-strength-track div')
+    const label = () => container.querySelector('.dauth-strength-label')
     expect(label()).toHaveTextContent('')
     expect(fillEl().style.width).toBe('0%')
     await userEvent.type(screen.getByLabelText('Senha'), 'abc')
@@ -128,8 +128,8 @@ describe('Criar conta no desktop (design "Nancy Desktop", tela 04)', () => {
     await fill('Ana', 'ana@test.com', 'Senha@123')
     await userEvent.click(screen.getByLabelText(/Li e aceito/))
     fireEvent.submit(container.querySelector('form'))
-    await waitFor(() => expect(container.querySelector('.ad-btn-primary')).toBeDisabled())
-    expect(container.querySelector('.ad-btn-primary .auth-spinner')).toBeInTheDocument()
+    await waitFor(() => expect(container.querySelector('.dauth-btn-primary')).toBeDisabled())
+    expect(container.querySelector('.dauth-btn-primary .auth-spinner')).toBeInTheDocument()
   })
 
   it('com a abertura (splash) na tela não existe campo de senha', () => {
@@ -143,6 +143,6 @@ describe('Criar conta no desktop (design "Nancy Desktop", tela 04)', () => {
     setDesktop(false)
     const { container } = setup()
     expect(container.querySelector('.lw-page')).toBeInTheDocument()
-    expect(container.querySelector('.ad-split')).not.toBeInTheDocument()
+    expect(container.querySelector('.dauth-split')).not.toBeInTheDocument()
   })
 })

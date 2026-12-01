@@ -32,6 +32,8 @@ export default class ErrorBoundary extends Component {
     if (import.meta.env.DEV) {
       console.error('[ErrorBoundary]', error?.message, info?.componentStack?.split('\n')[1])
     }
+    // Avisa o servidor (vigia de abertura, public/boot-guard.js): sem isso um erro de tela só aparecia para quem o via.
+    try { window.__nancyBoot?.reportReactError?.(error?.message) } catch { /* o aviso nunca pode quebrar a tela de erro */ }
     // Chunk stale após deploy novo → recarrega uma vez automaticamente
     let alreadyReloaded = true
     try { alreadyReloaded = sessionStorage.getItem(RELOADED_KEY) === '1' } catch { /* storage bloqueado */ }
@@ -66,6 +68,18 @@ export default class ErrorBoundary extends Component {
         >
           Recarregar
         </button>
+        {typeof window !== 'undefined' && window.__nancyBoot?.heal && (
+          // Se "Recarregar" não resolve, a causa costuma ser uma cópia ruim guardada no navegador: limpa e recarrega.
+          <button
+            onClick={() => window.__nancyBoot.heal(true)}
+            style={{
+              padding: '8px 16px', borderRadius: 8, border: '1px solid currentColor',
+              background: 'transparent', color: 'inherit', cursor: 'pointer', fontSize: 13,
+            }}
+          >
+            Limpar dados do app e recarregar
+          </button>
+        )}
       </div>
     )
   }

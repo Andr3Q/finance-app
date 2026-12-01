@@ -8,43 +8,43 @@ import ProtoIcon from '../components/layout/ProtoIcon.jsx'
 export default function VerifyEmailDesktop({ ctx }) {
   const { status, err, code, onCode, submitting, resendMsg, email, isLoggedIn, handleCodeSubmit, handleResend, goDashboard, goSettings } = ctx
   return (
-    <main className="ad-split">
+    <main className="dauth-split">
       <DesktopAuthHero variant="form" />
-      <section className="ad-panel" aria-labelledby="ad-verify-title">
-        <div className="ad-panel-inner">
-          <Link to="/" className="ad-back"><ProtoIcon name="back" size={20} />Voltar</Link>
-          <h2 id="ad-verify-title" className="ad-form-title">Confirme seu e-mail</h2>
+      <section className="dauth-panel" aria-labelledby="dauth-verify-title">
+        <div className="dauth-panel-inner">
+          <Link to="/" className="dauth-back"><ProtoIcon name="back" size={20} />Voltar</Link>
+          <h2 id="dauth-verify-title" className="dauth-form-title">Confirme seu e-mail</h2>
           {status === 'code' && (
-            <p className="ad-form-sub">Digite o código de 6 dígitos enviado para {email || 'seu e-mail'}.</p>
+            <p className="dauth-form-sub">Digite o código de 6 dígitos enviado para {email || 'seu e-mail'}.</p>
           )}
 
           {status === 'loading' && (
-            <div className="ad-wait" role="status"><span className="ad-spin" aria-hidden="true" />Confirmando seu e-mail...</div>
+            <div className="dauth-wait" role="status"><span className="dauth-spin" aria-hidden="true" />Confirmando seu e-mail...</div>
           )}
 
           {status === 'code' && (
-            <form className="ad-form" onSubmit={handleCodeSubmit} noValidate>
+            <form className="dauth-form" onSubmit={handleCodeSubmit} noValidate>
               <input
-                id="f-code" name="code" type="text" className="ad-input ad-code" aria-label="Código de 6 dígitos"
+                id="f-code" name="code" type="text" className="dauth-input dauth-code" aria-label="Código de 6 dígitos"
                 inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" placeholder="000000"
                 value={code} onChange={onCode} autoFocus
               />
-              {err && <span className="ad-error" role="alert">{err}</span>}
-              {resendMsg && <span className="ad-ok-msg" role="status">{resendMsg}</span>}
-              <button type="submit" className="ad-btn-primary ad-btn--form" disabled={submitting}>
+              {err && <span className="dauth-error" role="alert">{err}</span>}
+              {resendMsg && <span className="dauth-ok-msg" role="status">{resendMsg}</span>}
+              <button type="submit" className="dauth-btn-primary dauth-btn--form" disabled={submitting}>
                 {submitting ? <span className="auth-spinner" /> : 'Confirmar e-mail'}
               </button>
-              <button type="button" className="ad-link-center" onClick={handleResend}>Reenviar código</button>
+              <button type="button" className="dauth-link-center" onClick={handleResend}>Reenviar código</button>
             </form>
           )}
 
           {status === 'ok' && (
             <>
-              <div className="ad-sent" role="status">
+              <div className="dauth-sent" role="status">
                 <ProtoIcon name="check" />
                 <span>E-mail confirmado! Sua conta está totalmente ativada. Aproveite o Nancy!</span>
               </div>
-              <button type="button" className="ad-btn-primary ad-btn--form" onClick={goDashboard}>
+              <button type="button" className="dauth-btn-primary dauth-btn--form" onClick={goDashboard}>
                 {isLoggedIn ? 'Ir para o Dashboard' : 'Fazer login'}
               </button>
             </>
@@ -52,11 +52,11 @@ export default function VerifyEmailDesktop({ ctx }) {
 
           {status === 'error' && (
             <>
-              <div className="ad-sent ad-sent--err" role="alert">
+              <div className="dauth-sent dauth-sent--err" role="alert">
                 <ProtoIcon name="x" />
                 <span>Link inválido. {err}</span>
               </div>
-              <button type="button" className="ad-btn-primary ad-btn--form" onClick={goSettings}>
+              <button type="button" className="dauth-btn-primary dauth-btn--form" onClick={goSettings}>
                 {isLoggedIn ? 'Reenviar verificação em Configurações' : 'Fazer login'}
               </button>
             </>

@@ -26,9 +26,9 @@ afterEach(() => { delete window.matchMedia; document.getElementById('app-splash'
 describe('Entrar no desktop (design "Nancy Desktop", tela 03)', () => {
   it('usa o layout do desktop: painel azul sem os cartões e o formulário do design', () => {
     const { container } = setup()
-    expect(container.querySelector('.ad-split')).toBeInTheDocument()
-    expect(container.querySelector('.ad-hero')).toHaveClass('ad-hero--form')
-    expect(container.querySelector('.ad-cards')).not.toBeInTheDocument()
+    expect(container.querySelector('.dauth-split')).toBeInTheDocument()
+    expect(container.querySelector('.dauth-hero')).toHaveClass('dauth-hero--form')
+    expect(container.querySelector('.dauth-cards')).not.toBeInTheDocument()
     expect(container.querySelector('.lw-page')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Bem-vindo de volta' })).toBeInTheDocument()
     expect(screen.getByText('Entre para ver como estão suas finanças.')).toBeInTheDocument()
@@ -98,8 +98,8 @@ describe('Entrar no desktop (design "Nancy Desktop", tela 03)', () => {
     await userEvent.type(screen.getByLabelText('E-mail'), 'ana@test.com')
     await userEvent.type(screen.getByLabelText('Senha'), 'Senha@123')
     fireEvent.submit(container.querySelector('form'))
-    await waitFor(() => expect(container.querySelector('.ad-btn-primary')).toBeDisabled())
-    expect(container.querySelector('.ad-btn-primary .auth-spinner')).toBeInTheDocument()
+    await waitFor(() => expect(container.querySelector('.dauth-btn-primary')).toBeDisabled())
+    expect(container.querySelector('.dauth-btn-primary .auth-spinner')).toBeInTheDocument()
   })
 
   it('aviso vindo de outra tela (ex.: conta excluída) aparece e some ao digitar', async () => {
@@ -116,7 +116,7 @@ describe('Entrar no desktop (design "Nancy Desktop", tela 03)', () => {
     await userEvent.type(screen.getByLabelText('Senha'), 'Senha@123')
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
     await waitFor(() => expect(container.querySelector('.lauth-2fa-screen')).toBeInTheDocument())
-    expect(container.querySelector('.ad-split')).not.toBeInTheDocument()
+    expect(container.querySelector('.dauth-split')).not.toBeInTheDocument()
   })
 
   it('com a abertura (splash) na tela não existe campo de senha — o gerenciador de senhas não abre por cima do vídeo', async () => {
@@ -130,12 +130,12 @@ describe('Entrar no desktop (design "Nancy Desktop", tela 03)', () => {
     setDesktop(false)
     const { container } = setup()
     expect(container.querySelector('.lw-page')).toBeInTheDocument()
-    expect(container.querySelector('.ad-split')).not.toBeInTheDocument()
+    expect(container.querySelector('.dauth-split')).not.toBeInTheDocument()
   })
 
   it('o Entrar não troca de layout para Criar conta: cada rota tem o seu (RegisterDesktop.test.jsx)', () => {
     const { container } = setup({ isRegister: true }, '/register')
-    expect(container.querySelector('.ad-split')).toBeInTheDocument()
+    expect(container.querySelector('.dauth-split')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Crie sua conta' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Bem-vindo de volta' })).not.toBeInTheDocument()
   })

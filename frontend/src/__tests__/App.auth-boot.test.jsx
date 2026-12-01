@@ -100,4 +100,37 @@ describe('App — validação de sessão na inicialização (bug: pedia login ao
     expect(screen.queryByText('TELA_LOGIN')).not.toBeInTheDocument()
     expect(screen.queryByText('TELA_LANDING')).not.toBeInTheDocument()
   })
+
+  // Tela branca: com /auth/me demorando, o início ficava VAZIO (return null). Agora mostra o "carregando" do app, o que também
+  // permite ao vigia de abertura (public/boot-guard.js) diferenciar "carregando" de "tela branca".
+  test('dispositivo com conta e /auth/me demorando: mostra o carregando (nunca uma tela vazia)', async () => {
+    localStorage.setItem('nancy_has_account', '1')
+    authAPI.me.mockReturnValue(new Promise(() => {})) // nunca responde
+
+    const { container } = await renderAppAt('/')
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Carregando')
+    expect(container.querySelector('.app-loader')).not.toBeNull()
+    expect(screen.queryByText('TELA_LANDING')).not.toBeInTheDocument()
+    expect(screen.queryByText('TELA_LOGIN')).not.toBeInTheDocument()
+  })
+
+  test('/auth/me terminou sem sessão: enquanto espera a abertura sair, mostra o carregando e depois leva ao login', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      localStorage.setItem('nancy_has_account', '1')
+      authAPI.me.mockRejectedValue({ response: { status: 500 } }) // servidor com problema: segue sem sessão
+
+      const { container } = await renderAppAt('/')
+      await vi.advanceTimersByTimeAsync(500)
+      expect(container.querySelector('.app-loader')).not.toBeNull() // antes: vazio
+      expect(screen.queryByText('TELA_LOGIN')).not.toBeInTheDocument()
+
+      await vi.advanceTimersByTimeAsync(4200)
+      await waitFor(() => expect(screen.getByText('TELA_LOGIN')).toBeInTheDocument())
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
+

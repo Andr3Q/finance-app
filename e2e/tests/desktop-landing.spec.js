@@ -12,44 +12,44 @@ test.use({ viewport: { width: 1440, height: 900 } })
 async function open(page) {
   await page.goto('/')
   await expect(page.locator('#app-splash')).toHaveCount(0, { timeout: 20000 }) // a abertura (≈4s) cobre a tela
-  await expect(page.locator('.ad-split')).toBeVisible()
+  await expect(page.locator('.dauth-split')).toBeVisible()
 }
 const box = (page, sel) => page.evaluate((s) => { const e = document.querySelector(s); const b = e.getBoundingClientRect(); return { x: Math.round(b.x * 10) / 10, y: Math.round(b.y * 10) / 10, w: Math.round(b.width * 10) / 10, h: Math.round(b.height * 10) / 10, ow: e.offsetWidth } }, sel)
 
 test.describe('Boas-vindas desktop — painel azul', () => {
   test('largura 62% + 112px, título de 84px numa linha com "saudável." em menta, texto e rótulos do design', async ({ page }) => {
     await open(page)
-    expect(await box(page, '.ad-hero')).toMatchObject({ x: 0, y: 0, w: 1004.8, h: 900 })
+    expect(await box(page, '.dauth-hero')).toMatchObject({ x: 0, y: 0, w: 1004.8, h: 900 })
     const title = page.getByRole('heading', { level: 1 })
     await expect(title).toHaveText('Seu dinheiro, saudável.')
     await expect(title).toHaveCSS('font-size', '84px')
     await expect(title).toHaveCSS('font-weight', '800')
     await expect(title.locator('span')).toHaveCSS('color', 'rgb(59, 227, 160)')
-    expect((await box(page, '.ad-headline')).h).toBeLessThan(90) // uma linha só (84px × .96)
-    await expect(page.locator('.ad-hero')).toHaveCSS('background-color', 'rgb(21, 70, 255)')
-    await expect(page.locator('.ad-lead')).toHaveText('Organize contas, crie metas, veja sua planilha se montar sozinha e converse com uma IA que entende suas finanças.')
-    await expect(page.locator('.ad-pills li')).toHaveText(['Resumo em stories', 'Nancy IA com voz', 'Planilha IA', 'LGPD'])
+    expect((await box(page, '.dauth-headline')).h).toBeLessThan(90) // uma linha só (84px × .96)
+    await expect(page.locator('.dauth-hero')).toHaveCSS('background-color', 'rgb(21, 70, 255)')
+    await expect(page.locator('.dauth-lead')).toHaveText('Organize contas, crie metas, veja sua planilha se montar sozinha e converse com uma IA que entende suas finanças.')
+    await expect(page.locator('.dauth-pills li')).toHaveText(['Resumo em stories', 'Nancy IA com voz', 'Planilha IA', 'LGPD'])
   })
 
   test('cartões inclinados com o tamanho do design (344 e 296px) e o texto do exemplo', async ({ page }) => {
     await open(page)
-    expect((await box(page, '.ad-card-balance')).ow).toBe(344)
-    expect((await box(page, '.ad-card-ai')).ow).toBe(296)
-    await expect(page.locator('.ad-card-balance')).toContainText('Saldo disponível')
-    await expect(page.locator('.ad-card-balance')).toContainText('R$ 23.500')
-    await expect(page.locator('.ad-card-balance')).toContainText('Saúde 79')
-    await expect(page.locator('.ad-card-ai')).toContainText('Você pode guardar R$ 400 a mais cortando delivery.')
-    await expect(page.locator('.ad-card-balance')).toHaveCSS('transform', /matrix\(0\.99/)
+    expect((await box(page, '.dauth-card-balance')).ow).toBe(344)
+    expect((await box(page, '.dauth-card-ai')).ow).toBe(296)
+    await expect(page.locator('.dauth-card-balance')).toContainText('Saldo disponível')
+    await expect(page.locator('.dauth-card-balance')).toContainText('R$ 23.500')
+    await expect(page.locator('.dauth-card-balance')).toContainText('Saúde 79')
+    await expect(page.locator('.dauth-card-ai')).toContainText('Você pode guardar R$ 400 a mais cortando delivery.')
+    await expect(page.locator('.dauth-card-balance')).toHaveCSS('transform', /matrix\(0\.99/)
   })
 })
 
 test.describe('Boas-vindas desktop — painel branco', () => {
   test('o conteúdo cabe inteiro na janela (botões e aviso não saem cortados) e a página não rola para o lado', async ({ page }) => {
     await open(page)
-    const inner = await box(page, '.ad-panel-inner')
+    const inner = await box(page, '.dauth-panel-inner')
     expect(inner.x).toBe(1044.8)
     expect(inner.x + inner.w).toBeLessThanOrEqual(1440 - 40 + 0.5)
-    for (const sel of ['.ad-btn-primary', '.ad-btn-secondary']) {
+    for (const sel of ['.dauth-btn-primary', '.dauth-btn-secondary']) {
       const b = await box(page, sel)
       expect(b.x + b.w, sel).toBeLessThanOrEqual(1440)
     }
@@ -62,8 +62,8 @@ test.describe('Boas-vindas desktop — painel branco', () => {
     await expect(page.getByText('Leva menos de 1 minuto. Sem cartão.')).toBeVisible()
     const primary = page.getByRole('link', { name: 'Criar conta grátis' })
     const secondary = page.getByRole('link', { name: 'Já tenho conta' })
-    expect((await box(page, '.ad-btn-primary')).h).toBe(54)
-    expect((await box(page, '.ad-btn-secondary')).h).toBe(57)
+    expect((await box(page, '.dauth-btn-primary')).h).toBe(54)
+    expect((await box(page, '.dauth-btn-secondary')).h).toBe(57)
     await expect(primary).toHaveCSS('background-color', 'rgb(21, 70, 255)')
     await expect(primary).toHaveCSS('color', 'rgb(255, 255, 255)')
     await expect(secondary).toHaveCSS('border-top-color', 'rgb(201, 217, 255)')
@@ -93,10 +93,10 @@ test.describe('Boas-vindas desktop — outros tamanhos', () => {
       await open(page)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(w)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-      const b = await box(page, '.ad-btn-primary')
+      const b = await box(page, '.dauth-btn-primary')
       expect(b.x + b.w).toBeLessThanOrEqual(w)
       expect(b.w).toBeGreaterThan(300) // painel branco nunca abaixo de 420px
-      expect(await box(page, '.ad-hero')).toMatchObject({ w: Math.round(Math.min(w * 0.62 + 112, w - 420) * 10) / 10 })
+      expect(await box(page, '.dauth-hero')).toMatchObject({ w: Math.round(Math.min(w * 0.62 + 112, w - 420) * 10) / 10 })
     })
   }
 
@@ -105,9 +105,9 @@ test.describe('Boas-vindas desktop — outros tamanhos', () => {
     await page.goto('/')
     await expect(page.locator('#app-splash')).toHaveCount(0, { timeout: 20000 })
     await expect(page.locator('.lw-page')).toBeVisible()
-    await expect(page.locator('.ad-split')).toHaveCount(0)
+    await expect(page.locator('.dauth-split')).toHaveCount(0)
     await page.setViewportSize({ width: 901, height: 800 })
-    await expect(page.locator('.ad-split')).toBeVisible()
+    await expect(page.locator('.dauth-split')).toBeVisible()
     await expect(page.locator('.lw-page')).toHaveCount(0)
   })
 
@@ -116,7 +116,7 @@ test.describe('Boas-vindas desktop — outros tamanhos', () => {
     await page.goto('/')
     await expect(page.locator('#app-splash')).toHaveCount(0, { timeout: 20000 })
     await expect(page.locator('.lw-page')).toBeVisible()
-    await expect(page.locator('.ad-split')).toHaveCount(0)
+    await expect(page.locator('.dauth-split')).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Criar conta grátis' })).toBeVisible()
   })
 })

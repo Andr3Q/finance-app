@@ -113,6 +113,15 @@ const gateLimiter = rateLimit({
   message:  'Muitas tentativas. Tente novamente em 15 minutos.',
 })
 
+// Aviso de falha de abertura vindo do navegador (POST /api/client-log, sem login): 10 por minuto por IP — uma falha real manda
+// 1 a 3 avisos; o teto só barra quem tentar inundar o log.
+const clientLogLimiter = rateLimit({
+  ...opts,
+  windowMs: 60 * 1000,
+  max:      10,
+  message:  { error: 'Muitos avisos. Aguarde um momento.' },
+})
+
 // Fechamento mensal: 5 por hora (envia e-mail + gera PDF — operação custosa)
 const reportLimiter = rateLimit({
   ...opts,
@@ -201,6 +210,7 @@ module.exports = {
   goalsLimiter,
   staticLimiter,
   gateLimiter,
+  clientLogLimiter,
   reportLimiter,
   paymentLimiter,
   webhookLimiter,

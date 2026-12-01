@@ -16,17 +16,17 @@ export default function RegisterDesktop({ ctx }) {
   const color = STRENGTH_COLOR[strength.level]
 
   return (
-    <main className="ad-split">
+    <main className="dauth-split">
       <DesktopAuthHero variant="form" />
-      <section className="ad-panel" aria-labelledby="ad-register-title">
-        <div className="ad-panel-inner">
-          <Link to="/" className="ad-back"><ProtoIcon name="back" size={20} />Voltar</Link>
-          <h2 id="ad-register-title" className="ad-form-title">Crie sua conta</h2>
-          <p className="ad-form-sub">Grátis para sempre. Leva menos de 1 minuto.</p>
+      <section className="dauth-panel" aria-labelledby="dauth-register-title">
+        <div className="dauth-panel-inner">
+          <Link to="/" className="dauth-back"><ProtoIcon name="back" size={20} />Voltar</Link>
+          <h2 id="dauth-register-title" className="dauth-form-title">Crie sua conta</h2>
+          <p className="dauth-form-sub">Grátis para sempre. Leva menos de 1 minuto.</p>
 
           {/* o formulário só entra depois da splash (senão o gerenciador de senhas abre por cima do vídeo) */}
           {splashGone && (
-            <form className="ad-form" onSubmit={handleSubmit} noValidate>
+            <form className="dauth-form" onSubmit={handleSubmit} noValidate>
               <AuthFieldDesktop
                 id="f-name" name="name" type="text" label="Nome" placeholder="Como quer ser chamado?"
                 autoComplete="name" value={form.name} onChange={handleChange} error={fieldErrs.name}
@@ -40,16 +40,16 @@ export default function RegisterDesktop({ ctx }) {
                 autoComplete="new-password" value={form.password} onChange={handleChange} error={fieldErrs.password}
               />
 
-              <div className="ad-strength">
-                <div className="ad-strength-track" aria-hidden="true">
+              <div className="dauth-strength">
+                <div className="dauth-strength-track" aria-hidden="true">
                   <div style={{ width: `${strength.level * 25}%`, background: color }} />
                 </div>
-                <span className="ad-strength-label" style={{ color }} aria-live="polite">{strength.label}</span>
+                <span className="dauth-strength-label" style={{ color }} aria-live="polite">{strength.label}</span>
               </div>
 
-              <label className="ad-terms">
-                <input type="checkbox" className="ad-terms-input" checked={termsOk} onChange={handleTerms} />
-                <span className="ad-terms-box" aria-hidden="true"><ProtoIcon name="check" /></span>
+              <label className="dauth-terms">
+                <input type="checkbox" className="dauth-terms-input" checked={termsOk} onChange={handleTerms} />
+                <span className="dauth-terms-box" aria-hidden="true"><ProtoIcon name="check" /></span>
                 <span>
                   Li e aceito os{' '}
                   <Link to="/termos" target="_blank" rel="noopener noreferrer">Termos de Uso</Link>
@@ -57,11 +57,11 @@ export default function RegisterDesktop({ ctx }) {
                   <Link to="/privacidade" target="_blank" rel="noopener noreferrer">Política de Privacidade</Link>
                 </span>
               </label>
-              {fieldErrs.terms && <span className="ad-error">{fieldErrs.terms}</span>}
+              {fieldErrs.terms && <span className="dauth-error">{fieldErrs.terms}</span>}
 
-              {serverErr && <span className="ad-error" role="alert">{serverErr}</span>}
+              {serverErr && <span className="dauth-error" role="alert">{serverErr}</span>}
 
-              <button type="submit" className="ad-btn-primary ad-btn--form" disabled={loading}>
+              <button type="submit" className="dauth-btn-primary dauth-btn--form" disabled={loading}>
                 {loading ? <span className="auth-spinner" /> : 'Criar conta'}
               </button>
             </form>
