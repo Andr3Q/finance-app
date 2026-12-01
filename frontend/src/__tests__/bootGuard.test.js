@@ -222,6 +222,6 @@ describe('vigia de abertura — o arquivo em si', () => {
     const app = INDEX.indexOf('type="module"')
     expect(guard).toBeGreaterThan(0)
     expect(app).toBeGreaterThan(guard)
-    expect(INDEX).not.toMatch(/<script>[^<]/) // nada de script inline
+    expect(INDEX).not.toMatch(/<script>[^<]/i) // nada de script inline (i: pega também <SCRIPT>)
   })
 })
