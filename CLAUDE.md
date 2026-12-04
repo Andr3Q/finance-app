@@ -41,6 +41,11 @@ Antes de publicar uma branch na homologação, confira que ela contém a `main`;
 ## Fluxo de release (resumo)
 `develop` → PR para `main` → 4 checks obrigatórios (Jest, Vitest, Build, E2E) → aprovação do dono → merge → `deploy.yml` → `scripts/smoke-test.sh <url> production`. Rollback: Actions → "CD — Deploy para Cloud Run" → modo `rollback`.
 
-## Time Construir (agentes em `.claude/agents/`)
-Ordem de trabalho: **planejador** (plano, só lê) → implementação (Claude principal) → **testador** (testes pelos scripts oficiais) → **revisor** (segunda opinião sem ver a conclusão de quem fez) → **release** (PR, CI e smoke; **não** mergeia nem sobe sozinho).
-Cada agente gasta o limite de uso do plano: chamar em sequência, não vários ao mesmo tempo; o `revisor` entra em PR, não a cada ajuste pequeno.
+## Time Construir
+Só fica **ligado** (em `.claude/agents/`) o que tem rotina: **revisor** (segunda opinião sem ver a conclusão de quem fez; entra em PR, não a cada ajuste pequeno).
+Os outros ficam **desligados** em `.claude/times-desligados/construir/`, onde o Claude Code não os lê: agente ligado carrega a descrição em toda sessão e gasta contexto e limite de uso. Para ligar um, mover o arquivo para `.claude/agents/` e abrir sessão nova (detalhes em [`.claude/times-desligados/construir/LEIA-ME.md`](.claude/times-desligados/construir/LEIA-ME.md)):
+- **planejador**: plano para mudança grande, só lê.
+- **testador**: roda os testes pelos scripts oficiais.
+- **release**: checklist de PR, CI e smoke; **não** mergeia nem sobe sozinho.
+
+Cada agente gasta o limite de uso do plano: chamar um de cada vez, em sequência.
