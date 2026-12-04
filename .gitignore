@@ -70,8 +70,14 @@ coverage/
 playwright-report/
 test-results/
 
-# ── Claude Code (configuração local da IDE) ─────────────────────
-.claude/
+# ── Claude Code ─────────────────────────────────────────────────
+# Versionados: agentes ligados (.claude/agents), agentes desligados (.claude/times-desligados)
+# e regras de permissão (.claude/settings.json).
+# Fica de fora tudo o que é local (settings.local.json, caches).
+.claude/*
+!.claude/agents/
+!.claude/times-desligados/
+!.claude/settings.json
 
 # ── Protótipos / assets gerados ───────────────────────
 frontend/financaspro-v*.html
