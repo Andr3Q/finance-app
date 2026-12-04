@@ -4,6 +4,7 @@ Nancy é um app de finanças pessoais **em produção**, com usuários reais e c
 
 ## Leia primeiro
 - `ARCHITECTURE.md` e `CONTEXTO_PROJETO.md` (podem estar defasados; **o código manda**).
+- `DESIGN.md`: o design system do Nancy como o código é hoje (tokens, fontes, medidas, estados). Leia antes de mexer em qualquer tela.
 - Idioma: português do Brasil. Atualizações curtas e simples; avisar antes de ações longas.
 
 ## Ambientes
@@ -41,11 +42,19 @@ Antes de publicar uma branch na homologação, confira que ela contém a `main`;
 ## Fluxo de release (resumo)
 `develop` → PR para `main` → 4 checks obrigatórios (Jest, Vitest, Build, E2E) → aprovação do dono → merge → `deploy.yml` → `scripts/smoke-test.sh <url> production`. Rollback: Actions → "CD — Deploy para Cloud Run" → modo `rollback`.
 
-## Time Construir
-Só fica **ligado** (em `.claude/agents/`) o que tem rotina: **revisor** (segunda opinião sem ver a conclusão de quem fez; entra em PR, não a cada ajuste pequeno).
-Os outros ficam **desligados** em `.claude/times-desligados/construir/`, onde o Claude Code não os lê: agente ligado carrega a descrição em toda sessão e gasta contexto e limite de uso. Para ligar um, mover o arquivo para `.claude/agents/` e abrir sessão nova (detalhes em [`.claude/times-desligados/construir/LEIA-ME.md`](.claude/times-desligados/construir/LEIA-ME.md)):
-- **planejador**: plano para mudança grande, só lê.
-- **testador**: roda os testes pelos scripts oficiais.
-- **release**: checklist de PR, CI e smoke; **não** mergeia nem sobe sozinho.
+## Times de agentes
+Só ficam **ligados** (em `.claude/agents/`) os que têm rotina: **revisor** e **guardiao-do-desenho**. Os demais ficam **desligados** em `.claude/times-desligados/<time>/`, onde o Claude Code não os lê: agente ligado carrega a descrição em toda sessão e gasta contexto e limite de uso. Para ligar um, mover o arquivo para `.claude/agents/` e abrir sessão nova. Detalhes e ferramentas avaliadas: [`.claude/times-desligados/LEIA-ME.md`](.claude/times-desligados/LEIA-ME.md).
+
+### Time Construir
+Ligado: **revisor** (segunda opinião sem ver a conclusão de quem fez; entra em PR, não a cada ajuste pequeno).
+Desligados: **planejador** (plano para mudança grande, só lê), **testador** (testes pelos scripts oficiais), **release** (checklist de PR, CI e smoke; **não** mergeia nem sobe sozinho).
+
+### Time Design (regras em `DESIGN.md`)
+Ligado: **guardiao-do-desenho** (compara a tela real com o desenho, medindo em pixels).
+Desligados: **designer-de-telas** (especifica tela nova usando só o `DESIGN.md`; não escreve código), **ux** (estados, toque, acessibilidade, texto, velocidade).
+Regra de ouro: **o desenho entregue pelo dono é a verdade; reproduzir, não reinterpretar.** Nenhum agente de Design inventa estilo, cor ou fonte novos.
+
+### Times Crescer, Criar e Operar (todos desligados)
+`pesquisador-de-mercado` e `redator` (Crescer), `criador-de-posts` (Criar), `secretario` (Operar). Só leem e devolvem texto ou rascunho; quem publica ou envia é o dono. Texto de divulgação nunca promete rendimento nem funcionalidade que o app não tem.
 
 Cada agente gasta o limite de uso do plano: chamar um de cada vez, em sequência.
