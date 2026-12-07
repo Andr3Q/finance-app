@@ -58,6 +58,7 @@ const errorHandler        = require('./interfaces/http/middlewares/errorHandler'
 
 // ── Logger estruturado (pino) ───────────────────────────
 const logger = require('./lib/logger')
+const seoPages = require('./lib/seoPages')
 
 
 const app        = express()
@@ -188,6 +189,13 @@ if (isProd) {
       posthogHost: process.env.POSTHOG_HOST || 'https://us.i.posthog.com',
     })};`)
   })
+
+  // Páginas públicas (home, planos, termos…): título, descrição e página oficial (canônica) próprios para o Google.
+  // Antes do express.static, que serviria o index.html puro em "/". Rotas fora da lista seguem como antes.
+  // "/" e "/index.html" mantêm o cache e a ausência de limitador que já tinham; as demais passam pelo mesmo limitador do catch-all.
+  const seoPageHandler = seoPages.createHandler(publicPath)
+  app.get(seoPages.ROOT_PATHS, seoPageHandler)
+  app.get(seoPages.OTHER_PATHS, staticLimiter, seoPageHandler)
 
   // Imagens/vídeos não têm hash no nome (diferente de /assets) — cache curto
   // em vez de "immutable" pra uma troca de arquivo (ex: trocar o vídeo da
