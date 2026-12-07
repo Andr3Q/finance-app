@@ -13,4 +13,4 @@ Disallow: /settings
 Disallow: /calendar
 Disallow: /api/
 
-Sitemap: https://finance-app-1042158013294.southamerica-east1.run.app/sitemap.xml
+Sitemap: https://myfinancepro.com.br/sitemap.xml
