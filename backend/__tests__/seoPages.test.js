@@ -10,6 +10,7 @@ const express = require('express')
 const request = require('supertest')
 
 const seo = require('../src/lib/seoPages')
+const { staticLimiter } = require('../src/middleware/rateLimiter')
 
 const FRONT_INDEX = path.join(__dirname, '../../frontend/index.html')
 const ROBOTS      = path.join(__dirname, '../../frontend/public/robots.txt')
@@ -26,6 +27,7 @@ afterAll(() => { fs.rmSync(dir, { recursive: true, force: true }) })
 // App de teste: só as rotas do módulo + um "resto" que responde 404 (prova que o módulo não intercepta o que não é dele).
 function makeApp(publicPath) {
   const app = express()
+  app.use(staticLimiter) // o app real tem limitador nas páginas; aqui é o mesmo (ele se desliga em NODE_ENV=test)
   const h = seo.createHandler(publicPath)
   app.get(seo.ROOT_PATHS, h)
   app.get(seo.OTHER_PATHS, h)
