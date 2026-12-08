@@ -98,6 +98,12 @@ app.use((req, res, next) => {
 app.use(compression())
 
 // ── Segurança: Headers HTTP ─────────────────────────────
+// Sentry do NAVEGADOR (frontend/src/services/errorMonitoring.js): o SDK envia os erros ao endereço de envio da NOSSA conta.
+// Liberamos o endereço EXATO (o<id-da-organização>), nunca *.sentry.io: num XSS futuro o atacante não consegue mandar dados
+// para a conta dele, só para a nossa. Mesma lógica do comentário sobre o Groq mais abaixo (auditoria de 2026-10-21).
+// O endereço não é segredo (aparece em todo DSN do bundle público); a chave do DSN é que vai no build (VITE_SENTRY_DSN).
+const SENTRY_INGEST_HOST = 'o4511462638092288.ingest.us.sentry.io'
+
 app.use(helmet({
   // CSP: restringe de onde scripts, estilos e conexões podem vir
   contentSecurityPolicy: {
@@ -111,7 +117,7 @@ app.use(helmet({
       // tê-lo aqui não tem função legítima e, num cenário de XSS futuro, seria o
       // único destino de connect-src que aceita exfiltração autenticada com uma
       // chave do próprio atacante (achado de auditoria de segurança, 2026-10-21).
-      connectSrc:  ["'self'", 'https://static.cloudflareinsights.com'],
+      connectSrc:  ["'self'", 'https://static.cloudflareinsights.com', `https://${SENTRY_INGEST_HOST}`],
       objectSrc:   ["'none'"],
       frameAncestors: ["'none'"],
       baseUri:     ["'self'"],
