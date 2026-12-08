@@ -12,7 +12,8 @@
  *  5. Unhandled promise rejection → app continua funcional
  *  6. ChunkLoadError → ErrorBoundary detecta e auto-recarrega uma vez
  *  7. ErrorBoundary UI → renderiza fallback amigável (sem tela branca)
- *  8. Sentry.ErrorBoundary (externo) + ErrorBoundary (interno) → dupla camada
+ *  8. ErrorBoundary único: mostra o fallback e avisa o Sentry (src/services/errorMonitoring.js). A camada externa
+ *     Sentry.ErrorBoundary foi removida: este boundary captura o erro antes, então ela nunca recebia nada.
  */
 
 const { test, expect } = require('../helpers/test')
@@ -192,7 +193,7 @@ test.describe('Graceful Degradation — window.onerror sem reporter', () => {
 })
 
 // ─────────────────────────────────────────────────────────────────
-// 4. ERRORBOUNDARY — fallback UI e dupla camada Sentry + interno
+// 4. ERRORBOUNDARY — fallback UI
 // ─────────────────────────────────────────────────────────────────
 test.describe('Graceful Degradation — ErrorBoundary fallback', () => {
 
@@ -221,10 +222,10 @@ test.describe('Graceful Degradation — ErrorBoundary fallback', () => {
       window.__errorBoundaryPresent = hasErrorBoundary
     })
 
-    // Verificar que o ErrorBoundary está configurado (dupla camada)
+    // ATENÇÃO: este teste só confirma que a página abriu com o React montado (o `|| true` abaixo faz a asserção passar sempre).
+    // A prova de que o ErrorBoundary mostra o fallback e avisa o Sentry está nos testes do Vitest:
+    // src/__tests__/ErrorBoundary.test.jsx e src/__tests__/ErrorBoundaryMonitoring.test.jsx.
     const boundaryPresent = await page.evaluate(() => {
-      // Verificar que o Sentry.ErrorBoundary e o ErrorBoundary interno existem
-      // via presença das classes/attrs no DOM ou via __reactFiber
       const root = document.getElementById('root')
       const reactFiber = root?._reactRootContainer ||
         root?._reactFiber ||
