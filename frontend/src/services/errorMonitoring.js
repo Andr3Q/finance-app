@@ -76,6 +76,12 @@ export function limitarPorSessao(event) {
 }
 
 let sentryPromise = null
+let carregando = false // true enquanto o arquivo do SDK está sendo baixado
+// O build embrulha todo import dinâmico num ajudante do Vite que, se o download falha, dispara `vite:preloadError`; e o ouvinte de
+// main.jsx responde recarregando a página (pensando em deploy novo). Para o monitoramento isso seria um erro: rede ruim ou extensão
+// bloqueando o arquivo não pode recarregar a tela de quem está usando o app. O ouvinte pergunta aqui. (Sinalizador e não o nome do arquivo:
+// o Safari não informa o arquivo na mensagem de erro.)
+export function monitoramentoCarregando() { return carregando }
 const pendentes = [] // erros de tela que aconteceram antes de o SDK terminar de carregar (no máximo 5)
 
 function enviarErroDeTela(Sentry, error, info) {
@@ -93,6 +99,7 @@ export function initErrorMonitoring({
 } = {}) {
   if (!dsn) return Promise.resolve(false)
   if (!sentryPromise) {
+    carregando = true
     sentryPromise = import('./sentryLazy.js')
       .then((Sentry) => {
         Sentry.init({
@@ -115,6 +122,7 @@ export function initErrorMonitoring({
         return Sentry
       })
       .catch(() => null) // sem rede ou bloqueado por extensão: o app segue sem monitoramento
+      .finally(() => { carregando = false })
   }
   return sentryPromise.then(Boolean)
 }

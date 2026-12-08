@@ -170,6 +170,32 @@ describe('initErrorMonitoring', () => {
     expect(sentry.breadcrumbsIntegration).toHaveBeenCalledWith(expect.objectContaining({ console: false, dom: false }))
   })
 
+  test('monitoramentoCarregando: verdadeiro só enquanto o arquivo do SDK baixa (o ouvinte de preloadError não pode recarregar a tela por causa dele)', async () => {
+    const { initErrorMonitoring, monitoramentoCarregando } = await carregar()
+    expect(monitoramentoCarregando()).toBe(false)
+    const ligando = initErrorMonitoring({ dsn: DSN, hostname: 'myfinancepro.com.br' })
+    expect(monitoramentoCarregando()).toBe(true)
+    await ligando
+    expect(monitoramentoCarregando()).toBe(false)
+  })
+
+  test('sem DSN o sinalizador nunca fica ligado', async () => {
+    const { initErrorMonitoring, monitoramentoCarregando } = await carregar()
+    await initErrorMonitoring({ dsn: '' })
+    expect(monitoramentoCarregando()).toBe(false)
+  })
+
+  test('SDK bloqueado ou sem rede: o sinalizador também desliga', async () => {
+    vi.resetModules()
+    vi.doMock('@sentry/react', () => { throw new Error('bloqueado') })
+    const { initErrorMonitoring, monitoramentoCarregando } = await import('../services/errorMonitoring.js')
+    const ligando = initErrorMonitoring({ dsn: DSN, hostname: 'myfinancepro.com.br' })
+    expect(monitoramentoCarregando()).toBe(true)
+    await ligando
+    expect(monitoramentoCarregando()).toBe(false)
+    vi.doMock('@sentry/react', () => sentry)
+  })
+
   test('SDK bloqueado ou sem rede: a promessa não rejeita e o app segue', async () => {
     vi.resetModules()
     vi.doMock('@sentry/react', () => { throw new Error('bloqueado por extensão') })

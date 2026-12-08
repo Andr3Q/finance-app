@@ -3,10 +3,10 @@ import ReactDOM from 'react-dom/client'
 import App      from './App.jsx'
 import ErrorBoundary from './components/ui/ErrorBoundary.jsx'
 import { initAnalytics } from './services/analytics.js'
-import { initErrorMonitoring } from './services/errorMonitoring.js'
+import { initErrorMonitoring, monitoramentoCarregando } from './services/errorMonitoring.js'
 import { hasConsent } from './components/features/CookieBanner.jsx'
 import { SPLASH_MIN_MS } from './splashConfig.js'
-import { reloadOnceForNewVersion } from './utils/lazyWithReload.js'
+import { handlePreloadError } from './utils/lazyWithReload.js'
 import { startStoriesEarly } from './services/storiesData.js'
 import './utils/androidApp.js' // detecta o app Android da Play Store já na primeira carga (ver o arquivo)
 import './index.css'
@@ -14,12 +14,13 @@ import './index.css'
 // ── Sentry — erros de JavaScript no navegador ───────────────────────
 // Só liga se VITE_SENTRY_DSN estiver no build, e só depois que a tela abriu (não pesa na abertura).
 // Privacidade, ambiente e filtros: src/services/errorMonitoring.js.
-const ligarMonitoramento = () => setTimeout(initErrorMonitoring, 0)
+const ligarMonitoramento = () => setTimeout(() => initErrorMonitoring(), 0)
 if (document.readyState === 'complete') ligarMonitoramento()
 else window.addEventListener('load', ligarMonitoramento, { once: true })
 
 // Vite avisa quando o pré-carregamento de um arquivo de tela falha (aba aberta antes de um deploy): recarrega uma vez pra pegar a versão nova.
-window.addEventListener('vite:preloadError', (e) => { if (reloadOnceForNewVersion()) e.preventDefault() })
+// Exceção: o arquivo do monitoramento (Sentry) não é uma tela — se ele falhar, não recarrega (ver errorMonitoring.js).
+window.addEventListener('vite:preloadError', (e) => handlePreloadError(e, monitoramentoCarregando))
 
 // Só inicializa analytics se o usuário já deu consentimento (LGPD Art. 5º)
 if (hasConsent()) initAnalytics()
