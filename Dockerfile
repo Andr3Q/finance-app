@@ -22,6 +22,10 @@ ARG CACHE_BUST=2
 COPY frontend/ ./
 # Injeta timestamp de build no sw.js para forçar atualização do cache a cada deploy
 RUN sed -i "s/__BUILD_TS__/$(date +%s)/g" public/sw.js
+# Sentry do navegador (src/services/errorMonitoring.js): o Vite lê VITE_* do ambiente do build. Sem o DSN o monitoramento fica desligado.
+# VITE_APP_RELEASE = commit do deploy (liga o erro à versão). Os valores vão no bundle público por natureza: o DSN do navegador não é segredo.
+ARG VITE_SENTRY_DSN=""
+ARG VITE_APP_RELEASE=""
 RUN npm run build
 # Resultado: pasta /frontend/dist com HTML/CSS/JS otimizados
 

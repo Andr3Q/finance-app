@@ -1,9 +1,9 @@
 import React    from 'react'
 import ReactDOM from 'react-dom/client'
-import * as Sentry from '@sentry/react'
 import App      from './App.jsx'
 import ErrorBoundary from './components/ui/ErrorBoundary.jsx'
 import { initAnalytics } from './services/analytics.js'
+import { initErrorMonitoring } from './services/errorMonitoring.js'
 import { hasConsent } from './components/features/CookieBanner.jsx'
 import { SPLASH_MIN_MS } from './splashConfig.js'
 import { reloadOnceForNewVersion } from './utils/lazyWithReload.js'
@@ -11,18 +11,12 @@ import { startStoriesEarly } from './services/storiesData.js'
 import './utils/androidApp.js' // detecta o app Android da Play Store já na primeira carga (ver o arquivo)
 import './index.css'
 
-// ── Sentry — rastreamento de erros JavaScript no browser ────────────
-// Só inicializa se VITE_SENTRY_DSN estiver configurado (condicional =
-// app funciona normalmente sem ele).
-// Replay desabilitado por padrão: gravação de sessões levanta questões LGPD.
-if (import.meta.env.VITE_SENTRY_DSN) {
-  Sentry.init({
-    dsn:              import.meta.env.VITE_SENTRY_DSN,
-    environment:      import.meta.env.MODE,
-    tracesSampleRate: 0.05, // 5% para não estourar quota free (10k/mês)
-    integrations:     [Sentry.browserTracingIntegration()],
-  })
-}
+// ── Sentry — erros de JavaScript no navegador ───────────────────────
+// Só liga se VITE_SENTRY_DSN estiver no build, e só depois que a tela abriu (não pesa na abertura).
+// Privacidade, ambiente e filtros: src/services/errorMonitoring.js.
+const ligarMonitoramento = () => setTimeout(initErrorMonitoring, 0)
+if (document.readyState === 'complete') ligarMonitoramento()
+else window.addEventListener('load', ligarMonitoramento, { once: true })
 
 // Vite avisa quando o pré-carregamento de um arquivo de tela falha (aba aberta antes de um deploy): recarrega uma vez pra pegar a versão nova.
 window.addEventListener('vite:preloadError', (e) => { if (reloadOnceForNewVersion()) e.preventDefault() })
@@ -37,14 +31,11 @@ startStoriesEarly()
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    {/* Sentry.ErrorBoundary (externo) captura e reporta erros ao Sentry.
-        ErrorBoundary (interno) é o fallback visual exibido ao usuário.
-        Ordem: Sentry detecta → ErrorBoundary renderiza a tela de erro. */}
-    <Sentry.ErrorBoundary>
-      <ErrorBoundary>
-        <App />
-      </ErrorBoundary>
-    </Sentry.ErrorBoundary>
+    {/* O ErrorBoundary mostra a tela de erro e também avisa o Sentry (componentDidCatch).
+        A camada externa Sentry.ErrorBoundary que existia aqui nunca recebia nada: este boundary captura primeiro. */}
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </React.StrictMode>
 )
 

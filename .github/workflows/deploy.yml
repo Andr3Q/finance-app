@@ -371,6 +371,7 @@ jobs:
         if: github.event.inputs.modo != 'rollback'
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}   # via env (não interpolado no script): nada de injeção por texto do segredo
+          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}   # Sentry do NAVEGADOR (projeto separado do backend); entra no build do frontend
         run: |
           set -euo pipefail
 
@@ -394,8 +395,21 @@ jobs:
           IMAGE="gcr.io/${PROJECT}/${SERVICE}:${{ github.sha }}"
           echo "📦 Imagem: $IMAGE"
 
+          # Sentry do navegador: a chave entra no BUILD do frontend (variáveis VITE_*). Só com formato de DSN; sem ela o app sobe sem monitoramento.
+          BUILD_ARGS=(--build-arg "VITE_APP_RELEASE=${GITHUB_SHA::7}")
+          if [ -n "${VITE_SENTRY_DSN:-}" ]; then
+            if [[ "$VITE_SENTRY_DSN" =~ ^https://[A-Za-z0-9]+@[A-Za-z0-9.-]+\.sentry\.io/[0-9]+$ ]]; then
+              BUILD_ARGS+=(--build-arg "VITE_SENTRY_DSN=$VITE_SENTRY_DSN")
+              echo "🔎 Sentry do navegador ligado no build"
+            else
+              echo "::warning::VITE_SENTRY_DSN com formato inesperado: o Sentry do navegador NÃO foi ligado neste deploy"
+            fi
+          else
+            echo "ℹ️  Sentry do navegador desligado (segredo VITE_SENTRY_DSN não definido)"
+          fi
+
           echo "🔨 Build local no runner (sem cache)..."
-          docker build --no-cache -t "$IMAGE" .
+          docker build --no-cache "${BUILD_ARGS[@]}" -t "$IMAGE" .
 
           echo "⬆️  Push para gcr.io..."
           docker push "$IMAGE"
