@@ -70,7 +70,8 @@ describe('o mesmo endereço do Sentry na CSP e nos deploys', () => {
     const yml   = fs.readFileSync(path.join(raiz, '.github/workflows', arquivo), 'utf8')
     const linha = yml.split('\n').find((l) => l.includes('"$VITE_SENTRY_DSN" =~'))
     expect(linha).toBeDefined()
-    expect(linha).toContain('@' + host.replace(/\./g, '\\.') + '/')
+    // a linha do workflow é uma regex com os pontos escapados (\.): tira as barras invertidas e confere o endereço exato
+    expect(linha.split('\\').join('')).toContain('@' + host + '/')
     expect(linha).not.toContain('[A-Za-z0-9.-]+') // a versão antiga aceitava qualquer endereço do Sentry
   })
 })
