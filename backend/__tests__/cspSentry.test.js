@@ -1,5 +1,7 @@
 'use strict'
 // Política de segurança (CSP) e o Sentry do navegador: o app só pode enviar erros ao endereço da NOSSA conta.
+const fs      = require('fs')
+const path    = require('path')
 const request = require('supertest')
 jest.mock('../src/lib/prisma', () => require('./__mocks__/prisma'))
 jest.mock('../src/services/emailService', () => {
@@ -49,5 +51,26 @@ describe('CSP connect-src — Sentry do navegador', () => {
     const csp = res.headers['content-security-policy']
     expect(csp).toMatch(/script-src 'self' https:\/\/static\.cloudflareinsights\.com(;|$)/)
     expect(csp).not.toMatch(/script-src[^;]*sentry/)
+  })
+})
+
+// O endereço do Sentry mora em 3 lugares: CSP (server.js) e a checagem do DSN nos 2 deploys. Se um mudar e os outros não, o deploy
+// diria "Sentry do navegador ligado" e o navegador bloquearia todo envio (só um aviso no console de cada pessoa). Este teste amarra os 3.
+describe('o mesmo endereço do Sentry na CSP e nos deploys', () => {
+  const raiz     = path.join(__dirname, '..', '..')
+  const servidor = fs.readFileSync(path.join(raiz, 'backend/src/server.js'), 'utf8')
+  const host     = (servidor.match(/SENTRY_INGEST_HOST = '([^']+)'/) || [])[1]
+
+  test('o endereço lido do server.js é o mesmo que o teste de CSP espera', () => {
+    expect(host).toBeDefined()
+    expect(`https://${host}`).toBe(INGEST)
+  })
+
+  test.each(['deploy.yml', 'deploy-staging.yml'])('%s só liga o Sentry do navegador com DSN desse endereço (e de nenhum outro)', (arquivo) => {
+    const yml   = fs.readFileSync(path.join(raiz, '.github/workflows', arquivo), 'utf8')
+    const linha = yml.split('\n').find((l) => l.includes('"$VITE_SENTRY_DSN" =~'))
+    expect(linha).toBeDefined()
+    expect(linha).toContain('@' + host.replace(/\./g, '\\.') + '/')
+    expect(linha).not.toContain('[A-Za-z0-9.-]+') // a versão antiga aceitava qualquer endereço do Sentry
   })
 })
