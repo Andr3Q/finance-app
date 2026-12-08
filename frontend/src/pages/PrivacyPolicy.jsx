@@ -81,6 +81,7 @@ export default function PrivacyPolicy() {
         <li className="lg-li"><strong>Cloudflare</strong> — rede e proteção do endereço do app: todo o tráfego passa por ela, e ela vê o seu endereço IP</li>
         <li className="lg-li"><strong>GitHub</strong> — guarda as cópias de segurança do banco, que ficam criptografadas: ele não consegue ler o conteúdo</li>
         <li className="lg-li"><strong>PostHog</strong> — análise de uso do app (Estados Unidos), só depois que você aceita os cookies analíticos</li>
+        <li className="lg-li"><strong>Sentry</strong> — monitoramento de erros técnicos do app (Estados Unidos): quando algo falha no app, recebe o tipo de navegador, a página em que a falha ocorreu e a mensagem técnica do erro. Não recebemos nem enviamos a ele os seus dados financeiros, seu nome, seu e-mail ou sua senha, e ele não grava a sua tela. Como qualquer serviço na internet, vê o endereço IP da conexão. Funciona independentemente dos cookies analíticos, porque serve para manter o app funcionando</li>
         <li className="lg-li"><strong>Mercado Pago</strong> — processamento de pagamentos</li>
         <li className="lg-li"><strong>Groq</strong> — assistente de IA (Nancy IA, plano Elite): recebe a sua mensagem ou o áudio e os dados financeiros necessários para responder, como descrições, valores, categorias e datas das suas transações. Não enviamos seu nome nem seu e-mail de cadastro, e não guardamos o áudio</li>
         <li className="lg-li"><strong>Resend</strong> — envio de e-mails do serviço (usa seu nome e e-mail; o relatório mensal em PDF, quando você pede, leva o resumo das suas finanças)</li>
@@ -91,7 +92,8 @@ export default function PrivacyPolicy() {
       <p className="lg-p">
         Alguns dos fornecedores acima processam dados fora do Brasil, principalmente nos Estados Unidos:
         o banco de dados (Supabase, Califórnia), o assistente de IA (Groq), o envio de e-mails (Resend),
-        as cópias de segurança criptografadas (GitHub) e a análise de uso (PostHog), esta só com o seu consentimento.
+        o monitoramento de erros técnicos (Sentry), as cópias de segurança criptografadas (GitHub) e a análise de uso (PostHog),
+        esta só com o seu consentimento.
         A Cloudflare atua em vários países para entregar o app com segurança.
       </p>
       <p className="lg-p">
