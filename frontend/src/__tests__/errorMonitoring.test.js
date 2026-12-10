@@ -51,6 +51,30 @@ describe('ambienteDoEndereco — homologação e produção não se misturam', (
   })
 })
 
+describe('IGNORAR_ERROS — ruído que gastaria a cota grátis', () => {
+  // Mesmo critério do Sentry: texto = "contém"; expressão regular = "casa".
+  const ignorado = (lista, msg) => lista.some((p) => (p instanceof RegExp ? p.test(msg) : msg.includes(p)))
+
+  test.each([
+    // Medidos na homologação com o Safari (WebKit): o registro do Service Worker falha quando a rede oscila ou a página navega.
+    ['Safari: registro do worker', 'Script https://finance-app-staging-vzcnezphtq-rj.a.run.app/sw.js load failed'],
+    ['Chrome: registro do worker', "Failed to register a ServiceWorker for scope ('https://myfinancepro.com.br/') with script ('https://myfinancepro.com.br/sw.js'): A bad HTTP response code (503) was received when fetching the script."],
+    ['Chrome: atualização do worker', "Failed to update a ServiceWorker for scope ('https://myfinancepro.com.br/') with script ('https://myfinancepro.com.br/sw.js'): Failed to fetch a worker script."],
+  ])('ignora: %s', async (_nome, msg) => {
+    const { IGNORAR_ERROS } = await carregar()
+    expect(ignorado(IGNORAR_ERROS, msg)).toBe(true)
+  })
+
+  test.each([
+    ['erro de código nosso', "TypeError: Cannot read properties of undefined (reading 'map')"],
+    ['falha no worker em si (não só no download)', 'ServiceWorker script evaluation failed: ReferenceError: x is not defined'],
+    ['outro "load failed" que não é do sw.js', 'Script https://myfinancepro.com.br/assets/app.js load failed'],
+  ])('NÃO esconde: %s', async (_nome, msg) => {
+    const { IGNORAR_ERROS } = await carregar()
+    expect(ignorado(IGNORAR_ERROS, msg)).toBe(false)
+  })
+})
+
 describe('scrubEvent — privacidade (LGPD)', () => {
   const eventoSujo = () => ({
     message: 'falhou',
