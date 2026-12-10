@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import { Suspense } from 'react'
-import { isChunkLoadError, reloadOnceForNewVersion, loadWithReload, lazyWithReload, reloader } from '../utils/lazyWithReload.js'
+import { isChunkLoadError, reloadOnceForNewVersion, handlePreloadError, loadWithReload, lazyWithReload, reloader } from '../utils/lazyWithReload.js'
 
 const KEY = 'nancy:chunk-reload-at'
 let reload
@@ -37,6 +37,39 @@ describe('reloadOnceForNewVersion', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('bloqueado') })
     expect(reloadOnceForNewVersion()).toBe(false)
     expect(reload).not.toHaveBeenCalled()
+  })
+})
+
+describe('handlePreloadError (ouvinte de vite:preloadError)', () => {
+  const evento = () => ({ payload: new Error('Failed to fetch dynamically imported module'), preventDefault: vi.fn() })
+
+  it('arquivo de tela que sumiu (deploy novo): recarrega uma vez e segura o erro (preventDefault)', () => {
+    const e = evento()
+    handlePreloadError(e)
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(e.preventDefault).toHaveBeenCalledTimes(1)
+  })
+
+  it('arquivo que NÃO é tela (monitoramento do Sentry) falhou: não recarrega e não segura o erro', () => {
+    const e = evento()
+    handlePreloadError(e, () => true)
+    expect(reload).not.toHaveBeenCalled()
+    expect(e.preventDefault).not.toHaveBeenCalled()
+    expect(sessionStorage.getItem(KEY)).toBeNull() // e não gasta a "vez" de recarregar que uma tela de verdade pode precisar
+  })
+
+  it('quem decide é o argumento: com ignorar devolvendo false o comportamento é o normal', () => {
+    const e = evento()
+    handlePreloadError(e, () => false)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('dentro de 1 minuto da última recarga não recarrega de novo (sem laço)', () => {
+    handlePreloadError(evento())
+    const e2 = evento()
+    handlePreloadError(e2)
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(e2.preventDefault).not.toHaveBeenCalled()
   })
 })
 

@@ -26,6 +26,13 @@ export function reloadOnceForNewVersion(now = Date.now()) {
   return true
 }
 
+// Ouvinte de `vite:preloadError` (main.jsx). `ignorar(e)` devolve true para arquivos que NÃO são telas do app (hoje: o SDK do Sentry):
+// se eles falham (rede ruim, extensão que bloqueia), recarregar a página não resolve e atrapalha quem está usando.
+export function handlePreloadError(e, ignorar = () => false) {
+  if (ignorar(e)) return
+  if (reloadOnceForNewVersion()) e.preventDefault()
+}
+
 export function loadWithReload(factory) {
   return factory().catch(err => {
     if (isChunkLoadError(err) && reloadOnceForNewVersion()) return new Promise(() => {}) // segue no loader até a página recarregar

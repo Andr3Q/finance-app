@@ -1,4 +1,5 @@
 import { Component } from 'react'
+import { reportReactError } from '../../services/errorMonitoring.js'
 
 // Detecta falha de carregamento de chunk JS (deploy novo invalida hashes antigos)
 function isChunkError(error) {
@@ -34,6 +35,8 @@ export default class ErrorBoundary extends Component {
     }
     // Avisa o servidor (vigia de abertura, public/boot-guard.js): sem isso um erro de tela só aparecia para quem o via.
     try { window.__nancyBoot?.reportReactError?.(error?.message) } catch { /* o aviso nunca pode quebrar a tela de erro */ }
+    // E ao Sentry (se estiver ligado): este boundary captura o erro antes de qualquer outro, então sem esta linha ele nunca chegaria lá.
+    try { reportReactError(error, info) } catch { /* o aviso nunca pode quebrar a tela de erro */ }
     // Chunk stale após deploy novo → recarrega uma vez automaticamente
     let alreadyReloaded = true
     try { alreadyReloaded = sessionStorage.getItem(RELOADED_KEY) === '1' } catch { /* storage bloqueado */ }

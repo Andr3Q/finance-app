@@ -58,6 +58,20 @@ describe('Política de Privacidade', () => {
     }
   })
 
+  // O Sentry (monitoramento de erros) roda no servidor desde 01/12 e no navegador a partir do PR do Sentry do frontend: o texto precisa citá-lo
+  // como quem recebe dado, dizer o que ele recebe e o que NÃO recebe, e listá-lo na transferência internacional (EUA).
+  it('declara o Sentry: o que recebe, o que não recebe, e que está na transferência internacional', () => {
+    renderPage()
+    const text = document.body.textContent
+    for (const fato of ['Sentry', 'monitoramento de erros técnicos', 'o tipo de navegador, a página em que a falha ocorreu e a mensagem técnica do erro',
+      'seus dados financeiros, seu nome, seu e-mail ou sua senha', 'não grava a sua tela', 'vê o endereço IP da conexão',
+      'independentemente dos cookies analíticos']) {
+      expect(text).toContain(fato)
+    }
+    // dentro da seção 7 (transferência internacional): "o monitoramento de erros técnicos (Sentry)" na lista dos fornecedores dos EUA
+    expect(text.split('7. Transferência internacional de dados')[1]).toContain('(Sentry)')
+  })
+
   // Revisão de 2026-11-07: o texto dizia que o app não usa analytics (usa o PostHog, só com consentimento), que os dados somem em
   // 30 dias (ficam nas cópias de segurança por cerca de 12 meses) e não citava quem de fato processa dados (Cloudflare, GitHub).
   it('declara o responsável, a análise de uso com consentimento, as cópias de segurança e os fornecedores que processam dados', () => {

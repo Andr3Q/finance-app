@@ -175,6 +175,7 @@ jobs:
       - name: Build e deploy para Cloud Run Staging
         env:
           DB_LIMIT: ${{ inputs.db_connection_limit }}   # via env (não interpolado no script): nada de injeção por texto digitado
+          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}   # Sentry do NAVEGADOR; entra no build do frontend (o ambiente "staging" vem do endereço aberto)
         run: |
           set -euo pipefail
           gcloud auth configure-docker gcr.io --quiet
@@ -189,7 +190,21 @@ jobs:
           IMAGE="gcr.io/${PROJECT}/${SERVICE}:${{ github.sha }}"
           echo "📦 Imagem: $IMAGE"
 
-          docker build --no-cache -t "$IMAGE" .
+          # Sentry do navegador: a chave entra no BUILD do frontend (variáveis VITE_*). Só com DSN do endereço da nossa conta (o mesmo liberado na CSP);
+          # sem ela, ou com DSN de outra conta, o app sobe sem monitoramento (um teste do backend garante que os 3 lugares usam o mesmo endereço).
+          BUILD_ARGS=(--build-arg "VITE_APP_RELEASE=${GITHUB_SHA::7}")
+          if [ -n "${VITE_SENTRY_DSN:-}" ]; then
+            if [[ "$VITE_SENTRY_DSN" =~ ^https://[A-Za-z0-9]+@o4511462638092288\.ingest\.us\.sentry\.io/[0-9]+$ ]]; then
+              BUILD_ARGS+=(--build-arg "VITE_SENTRY_DSN=$VITE_SENTRY_DSN")
+              echo "🔎 Sentry do navegador ligado no build"
+            else
+              echo "::warning::VITE_SENTRY_DSN com formato inesperado ou de outra conta (só o endereço liberado na CSP, SENTRY_INGEST_HOST em backend/src/server.js, funciona): o Sentry do navegador NÃO foi ligado neste deploy"
+            fi
+          else
+            echo "ℹ️  Sentry do navegador desligado (segredo VITE_SENTRY_DSN não definido)"
+          fi
+
+          docker build --no-cache "${BUILD_ARGS[@]}" -t "$IMAGE" .
           docker push "$IMAGE"
 
           gcloud run deploy "$SERVICE" \
