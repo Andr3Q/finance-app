@@ -220,4 +220,11 @@ describe('emailService — links no domínio próprio e endereço de resposta', 
     await emails.boasVindas()
     expect(enviado().replyTo).toBe('suportenancy@gmail.com')
   })
+
+  test.each([['com espaços sobrando', '  respostas@exemplo.com  ', 'respostas@exemplo.com'], ['sem @', 'respostas.exemplo.com', 'suportenancy@gmail.com'], ['dois endereços', 'a@exemplo.com, b@exemplo.com', 'suportenancy@gmail.com'], ['só espaços', '   ', 'suportenancy@gmail.com']])(
+    'EMAIL_REPLY_TO %s: aparado ou ignorado, nunca derruba o envio com um valor inválido', async (_nome, valor, esperado) => {
+      process.env.EMAIL_REPLY_TO = valor
+      await emails.boasVindas()
+      expect(enviado().replyTo).toBe(esperado)
+    })
 })

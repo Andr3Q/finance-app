@@ -28,7 +28,12 @@ const FROM = process.env.EMAIL_FROM || 'Nancy <noreply@nancy.app>'
 // Para onde vão as RESPOSTAS. O remetente é "noreply", mas os e-mails convidam a escrever para o suporte e a Resend recomenda
 // um endereço de resposta que exista (sem ele, quem responde fala com ninguém). Lido a cada envio; um e-mail pode definir o seu.
 const REPLY_TO_PADRAO = 'suportenancy@gmail.com'
-const respostaPara = () => process.env.EMAIL_REPLY_TO || REPLY_TO_PADRAO
+// Um valor com erro de digitação faria a Resend recusar TODO envio (senha, confirmação, alertas): só vale se tiver cara de e-mail.
+const parecEmail = (v) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(v)
+const respostaPara = () => {
+  const definido = String(process.env.EMAIL_REPLY_TO || '').trim()
+  return parecEmail(definido) ? definido : REPLY_TO_PADRAO
+}
 
 // O SDK da Resend NÃO lança exceção quando a API rejeita o envio (domínio não
 // verificado, remetente inválido, limite de conta, etc.) — ele resolve
