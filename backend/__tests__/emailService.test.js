@@ -126,6 +126,15 @@ describe('emailService — e-mail de reativação (divulgação, com descadastro
     }
   })
 
+  test('os dois endereços de suporte aparecem como link de e-mail e no texto simples', async () => {
+    await sendReengagementEmail('a@x.com', 'Ana', { unsubscribeUrl: LINK })
+    const { html, text } = enviado()
+    for (const endereco of ['contato@myfinancepro.com.br', 'suportenancy@gmail.com']) {
+      expect(html).toContain(`href="mailto:${endereco}"`)
+      expect(text).toContain(endereco)
+    }
+  })
+
   test('o botão do e-mail e o de baixo levam ao app; o texto simples traz o mesmo endereço', async () => {
     process.env.APP_URL = 'https://app.exemplo.com.br/'
     try { await sendReengagementEmail('a@x.com', 'Ana', { unsubscribeUrl: LINK }) } finally { delete process.env.APP_URL }

@@ -700,7 +700,8 @@ async function sendReengagementEmail(toEmail, userName, { unsubscribeUrl, imageU
           </div>
           <p style="color:#4a5468;font-size:15px;line-height:1.6;margin:0 0 14px;">
             Se você já usa o Nancy todo dia, pode ignorar este recado, e obrigado por estar com a gente. E se algo atrapalhou ou faltou por aí, conta para nós em
-            <a href="mailto:contato@myfinancepro.com.br" style="color:#1C48FF;">contato@myfinancepro.com.br</a>. A gente lê tudo.
+            <a href="mailto:contato@myfinancepro.com.br" style="color:#1C48FF;">contato@myfinancepro.com.br</a> ou
+            <a href="mailto:suportenancy@gmail.com" style="color:#1C48FF;">suportenancy@gmail.com</a>. A gente lê tudo.
           </p>
           <p style="color:#4a5468;font-size:15px;line-height:1.6;margin:0 0 14px;">Um abraço,<br>Equipe Nancy</p>
           <p style="color:#8a93a6;font-size:14px;line-height:1.5;margin:0;">P.S. O Tom segue por lá, de olho nas moedas, esperando você.</p>
@@ -727,7 +728,7 @@ async function sendReengagementEmail(toEmail, userName, { unsubscribeUrl, imageU
     '',
     `Voltar para o Nancy: ${appUrl}`,
     '',
-    'Se você já usa o Nancy todo dia, pode ignorar este recado, e obrigado por estar com a gente. E se algo atrapalhou ou faltou por aí, conta para nós em contato@myfinancepro.com.br. A gente lê tudo.',
+    'Se você já usa o Nancy todo dia, pode ignorar este recado, e obrigado por estar com a gente. E se algo atrapalhou ou faltou por aí, conta para nós em contato@myfinancepro.com.br ou suportenancy@gmail.com. A gente lê tudo.',
     '',
     'Um abraço,',
     'Equipe Nancy',
