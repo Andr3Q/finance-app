@@ -14,7 +14,6 @@ const express        = require('express')
 const prisma         = require('../lib/prisma')
 const authMiddleware = require('../middleware/auth')
 const multer         = require('multer')
-const { parse }      = require('csv-parse/sync')
 const { sendPushToUser } = require('../services/pushService')
 const { dashboardLimiter } = require('../middleware/rateLimiter')
 
@@ -23,7 +22,7 @@ const { nowBrasilia, partsBrasilia, parseDateInput, computeFixedCostsStatus } = 
 const { reportError } = require('../lib/sentry')
 const { buildMonthlyRecap, computeMonthMetrics, shiftMonth } = require('../services/monthlyRecap')
 const { getStoriesBundle } = require('../services/storiesBundle')
-const { buildImportRows, MAX_CSV_ROWS } = require('../utils/csvImport')
+const { buildImportRows, readCsv, CsvImportError } = require('../utils/csvImport')
 const { HISTORY_DAYS, DAY_MS, computeWeeklyTipStats } = require('../services/weeklyTip')
 
 const router = express.Router()
@@ -688,8 +687,11 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 2 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    const allowed = ['text/csv', 'application/csv', 'text/plain', 'application/vnd.ms-excel']
-    if (!allowed.includes(file.mimetype) && !file.originalname.endsWith('.csv')) {
+    // O tipo que o celular/navegador informa varia (o Android manda "text/comma-separated-values" ou "application/octet-stream"),
+    // e bancos entregam ".CSV" em maiúsculas. Quem decide de verdade é a leitura do conteúdo (readCsv recusa binário).
+    const allowed = ['text/csv', 'application/csv', 'text/comma-separated-values', 'text/x-csv', 'application/x-csv', 'text/plain',
+                     'application/vnd.ms-excel', 'application/octet-stream']
+    if (!allowed.includes(file.mimetype) && !/\.(csv|txt)$/i.test(file.originalname)) {
       return cb(new Error('Apenas arquivos CSV são permitidos.'))
     }
     cb(null, true)
@@ -710,10 +712,6 @@ router.post('/import', dashboardLimiter, csvUpload, async (req, res) => {
       return res.status(400).json({ error: 'Nenhum arquivo enviado.' })
     }
 
-    if (req.file.buffer.includes(0)) { // byte nulo: é imagem/PDF/planilha binária, não texto
-      return res.status(400).json({ error: 'O arquivo não parece ser um CSV. Exporte o extrato em CSV (texto) e tente de novo.' })
-    }
-    const fileContent  = req.file.buffer.toString('utf-8')
     const now          = new Date()
     const currentMonth = now.getMonth() + 1
     const currentYear  = now.getFullYear()
@@ -740,29 +738,19 @@ router.post('/import', dashboardLimiter, csvUpload, async (req, res) => {
       importLimit = planLimit - currentCount
     }
 
-    // Versão síncrona — elimina o mixing de callback+async que causava
-    // bug de "headers already sent" quando a Promise rejeitava dentro do callback
-    let records
+    // readCsv decodifica (UTF-8/UTF-16/Windows-1252), acha o separador e o cabeçalho (pulando linhas de título) e confere o limite
+    // de linhas. Arquivo ruim → CsvImportError com a mensagem pronta para o usuário (400); qualquer outra falha é bug nosso (500).
+    let csv
     try {
-      records = parse(fileContent, {
-        columns:          true,
-        skip_empty_lines: true,
-        delimiter:        [',', ';'],
-        bom:              true, // o CSV que o próprio app exporta começa com BOM; sem isso o 1º cabeçalho ("Data") não é reconhecido
-        relax_column_count: true,
-      })
-    } catch {
-      return res.status(400).json({ error: 'Erro ao processar o arquivo CSV.' })
+      csv = readCsv(req.file.buffer)
+    } catch (err) {
+      if (err instanceof CsvImportError) return res.status(400).json({ error: err.message })
+      throw err
     }
 
-    if (records.length > MAX_CSV_ROWS) {
-      return res.status(400).json({ error: `O arquivo CSV deve ter no máximo ${MAX_CSV_ROWS} transações.` })
-    }
-
-    const { rows, skipped, hasAmountColumn } = buildImportRows(records, { now, limit: importLimit })
-    if (!hasAmountColumn) {
-      return res.status(400).json({ error: 'Não encontrei a coluna de valor no arquivo. Use o CSV exportado pelo Nancy ou um extrato com uma coluna "Valor".' })
-    }
+    const built = buildImportRows(csv.records, { now, limit: importLimit, headers: csv.headers })
+    const { rows, leftOut, cardCredits, allPositive } = built
+    const skipped = built.skipped + csv.malformed // + linhas com células a mais (separador dentro de um valor sem aspas)
     const transactions = rows.map(r => ({ ...r, userId: req.userId }))
 
     if (transactions.length === 0) {
@@ -772,8 +760,11 @@ router.post('/import', dashboardLimiter, csvUpload, async (req, res) => {
     await prisma.transaction.createMany({ data: transactions })
     const n = transactions.length
     const ignoradas = skipped > 0 ? ` ${skipped} ${skipped === 1 ? 'linha foi ignorada' : 'linhas foram ignoradas'} (valor ou data inválidos).` : ''
+    const fatura    = cardCredits > 0 ? ` ${cardCredits} ${cardCredits === 1 ? 'pagamento ou estorno da fatura não foi importado' : 'pagamentos ou estornos da fatura não foram importados'}.` : ''
+    const soEntradas = allPositive ? ' Atenção: todos os valores do arquivo são positivos e entraram como ENTRADA. Se são gastos (como numa fatura de cartão), exclua e importe de novo com os gastos em valor negativo.' : ''
+    const limite    = leftOut > 0 ? ` O limite do seu plano para este mês foi atingido: ${leftOut} ${leftOut === 1 ? 'linha ficou' : 'linhas ficaram'} de fora.` : ''
     res.json({
-      message: `${n === 1 ? '1 transação importada' : `${n} transações importadas`} com sucesso.${ignoradas}`,
+      message: `${n === 1 ? '1 transação importada' : `${n} transações importadas`} com sucesso.${ignoradas}${fatura}${limite}${soEntradas}`,
       count:   n,
       skipped,
     })

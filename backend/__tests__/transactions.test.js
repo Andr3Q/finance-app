@@ -395,7 +395,76 @@ describe('POST /api/transactions/import — formatos e erros', () => {
     const res = await post(Buffer.from('Histórico;Valor\nMercado;-50,00\n'))
     expect(res.status).toBe(200)
     const now = new Date()
-    expect(created()[0]).toMatchObject({ type: 'expense', category: 'other', month: now.getMonth() + 1, year: now.getFullYear() })
+    // o valor também: "-50,00" sem aspas e com ';' virava duas colunas (-50 e 00) e passava despercebido; com centavos o erro aparece
+    expect(created()[0]).toMatchObject({ type: 'expense', category: 'other', amount: 50, month: now.getMonth() + 1, year: now.getFullYear() })
+  })
+
+  test('ponto e vírgula + vírgula decimal sem aspas (Excel brasileiro): "-1.234,56" grava 1234.56 (antes: 1234) e "-25,50" grava 25.5 (antes: 25)', async () => {
+    prisma.transaction.createMany.mockResolvedValue({ count: 2 })
+    const res = await post(Buffer.from('Data;Descrição;Valor\n10/12/2026;Mercado;-1.234,56\n11/12/2026;Padaria;-25,50\n'))
+    expect(res.status).toBe(200)
+    expect(created().map(t => [t.description, t.amount, t.type])).toEqual([['Mercado', 1234.56, 'expense'], ['Padaria', 25.5, 'expense']])
+  })
+
+  test('extrato com linhas de título antes do cabeçalho e Crédito/Débito em colunas (antes: "Não encontrei a coluna de valor")', async () => {
+    prisma.transaction.createMany.mockResolvedValue({ count: 2 })
+    const csv = 'Extrato de: Ag: 1234 | Conta: 99999\r\n\r\nData;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)\r\n10/12/2026;PIX RECEBIDO;1;500,00;;1500,00\r\n11/12/2026;COMPRA;2;;45,90;1454,10\r\n'
+    const res = await post(Buffer.from(csv, 'latin1'), 'extrato.csv')
+    expect(res.status).toBe(200)
+    expect(created().map(t => [t.description, t.amount, t.type])).toEqual([['PIX RECEBIDO', 500, 'income'], ['COMPRA', 45.9, 'expense']])
+  })
+
+  test('arquivo em Windows-1252 (Excel antigo) mantém os acentos da descrição', async () => {
+    const res = await post(Buffer.from('Data;Descrição;Valor\n10/12/2026;Padaria São José;-12,00\n', 'latin1'))
+    expect(res.status).toBe(200)
+    expect(created()[0].description).toBe('Padaria São José')
+  })
+
+  test('nome em maiúsculas (.CSV) e tipo genérico do celular (application/octet-stream, text/comma-separated-values) são aceitos', async () => {
+    for (const [name, type] of [['EXTRATO.CSV', 'application/octet-stream'], ['extrato.csv', 'text/comma-separated-values'], ['extrato.txt', 'text/plain'],
+                                ['EXTRATO.CSV', 'application/x-desconhecido'], ['extrato.TXT', 'application/x-desconhecido']]) {
+      prisma.transaction.createMany.mockClear()
+      const res = await post(Buffer.from('Data;Descrição;Valor\n10/12/2026;Café;-5,00\n'), name, type)
+      expect(res.status).toBe(200)
+      expect(created()).toHaveLength(1)
+    }
+  })
+
+  test('binário com tipo genérico passa pelo filtro, mas a leitura do conteúdo o recusa (nada é gravado)', async () => {
+    const res = await post(Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0x00, 0x08, 0x00]), 'planilha.xlsx', 'application/octet-stream')
+    expect(res.status).toBe(400)
+    expect(res.body.error).toMatch(/não parece ser um CSV/)
+    expect(prisma.transaction.createMany).not.toHaveBeenCalled()
+  })
+
+  test('planilha de verdade (.xlsx) continua recusada, com a mensagem do filtro', async () => {
+    const res = await post(Buffer.from('PK\x03\x04'), 'extrato.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe('Envie um arquivo CSV (.csv).')
+  })
+
+  test('arquivo todo positivo sem coluna de tipo: grava, mas a resposta avisa que entrou tudo como ENTRADA', async () => {
+    prisma.transaction.createMany.mockResolvedValue({ count: 2 })
+    const res = await post(Buffer.from('Data;Descrição;Valor\n10/12/2026;Padaria;12,90\n10/12/2026;Uber;23,40\n'))
+    expect(res.status).toBe(200)
+    expect(res.body.message).toMatch(/^2 transações importadas com sucesso\. Atenção: todos os valores do arquivo são positivos e entraram como ENTRADA\./)
+    const normal = await post(Buffer.from('Data;Descrição;Valor\n10/12/2026;Padaria;-12,90\n10/12/2026;Salário;2.000,00\n'))
+    expect(normal.body.message).toBe('2 transações importadas com sucesso.')
+  })
+
+  test('linha com células a mais (vírgula decimal sem aspas num arquivo com vírgulas) não é gravada pela metade e entra na contagem de ignoradas', async () => {
+    const res = await post(Buffer.from('Data,Descrição,Valor\n10/12/2026,Padaria,-1.234,56\n10/12/2026,Café,-5.00\n'))
+    expect(res.status).toBe(200)
+    expect(created().map(t => [t.description, t.amount])).toEqual([['Café', 5]])
+    expect(res.body.skipped).toBe(1)
+    expect(res.body.message).toBe('1 transação importada com sucesso. 1 linha foi ignorada (valor ou data inválidos).')
+  })
+
+  test('fatura de cartão do Nubank: compra vira saída; pagamento da fatura fica de fora e a resposta avisa', async () => {
+    const res = await post(Buffer.from('date,category,title,amount\n2026-12-10,restaurante,Padaria,12.90\n2026-12-05,pagamento,Pagamento recebido,-500.00\n'))
+    expect(res.status).toBe(200)
+    expect(created().map(t => [t.description, t.amount, t.type])).toEqual([['Padaria', 12.9, 'expense']])
+    expect(res.body.message).toBe('1 transação importada com sucesso. 1 pagamento ou estorno da fatura não foi importado.')
   })
 
   test('linhas com data inválida ou futura são ignoradas e a resposta avisa quantas', async () => {
@@ -436,6 +505,7 @@ describe('POST /api/transactions/import — formatos e erros', () => {
     const res = await post(Buffer.from('foo,bar\nx,y\n'))
     expect(res.status).toBe(400)
     expect(res.body.error).toMatch(/coluna de valor/)
+    expect(res.body.error).toMatch(/colunas lidas: foo, bar/)
   })
 
   test('mais de 500 linhas: 400', async () => {
@@ -450,6 +520,7 @@ describe('POST /api/transactions/import — formatos e erros', () => {
     const res = await request(app).post('/api/transactions/import').set(authHeader()).attach('file', Buffer.from('description,amount\na,1\nb,2\nc,3\n'), 'x.csv')
     expect(res.status).toBe(200)
     expect(created()).toHaveLength(1)
+    expect(res.body.message).toBe('1 transação importada com sucesso. O limite do seu plano para este mês foi atingido: 2 linhas ficaram de fora.')
   })
 })
 
