@@ -7,7 +7,8 @@ jest.mock('resend', () => ({
   })),
 }))
 
-const { sendResetEmail, sendReengagementEmail } = require('../src/services/emailService')
+const E = require('../src/services/emailService')
+const { sendResetEmail, sendReengagementEmail } = E
 
 // Regressão do incidente real: EMAIL_FROM apontando pro domínio de sandbox da
 // Resend (onboarding@resend.dev) fazia a API rejeitar o envio pra qualquer
@@ -145,5 +146,78 @@ describe('emailService — e-mail de reativação (divulgação, com descadastro
   test('Resend recusa o envio: propaga o erro', async () => {
     mockSend.mockResolvedValue({ data: null, error: { name: 'validation_error', message: 'cota diária excedida' } })
     await expect(sendReengagementEmail('a@x.com', 'Ana', { unsubscribeUrl: LINK })).rejects.toThrow(/Resend rejeitou o envio: cota diária excedida/)
+  })
+})
+
+
+// Resend > Insights apontou: links e imagens em outro domínio que não o do remetente (o endereço técnico "*.run.app") e ausência
+// de endereço de resposta. Valem para TODOS os e-mails do app, não só para a campanha.
+describe('emailService — links no domínio próprio e endereço de resposta', () => {
+  const DOMINIO = 'https://myfinancepro.com.br'
+  const semana = { totalExpenses: 100, totalIncome: 300, topCategory: 'Mercado', transactionCount: 4, balance: 200 }
+  // todos os e-mails que montam links a partir do endereço do site (os de confirmação/senha recebem o link pronto)
+  const emails = {
+    renovacao:   () => E.sendRenewalReminderEmail('a@x.com', 'Ana', 'pro', 3),
+    boasVindas:  () => E.sendWelcomeEmail('a@x.com', 'Ana', new Date('2026-12-20T00:00:00Z')),
+    fimDoTeste:  () => E.sendTrialExpiryEmail('a@x.com', 'Ana', 2),
+    ativacao:    () => E.sendPlanActivationEmail('a@x.com', 'Ana', 'pro', new Date('2027-01-20T00:00:00Z')),
+    indicacao:   () => E.sendReferralRewardEmail('a@x.com', 'Ana', 'Bia'),
+    planoVencido: () => E.sendPlanExpiredEmail('a@x.com', 'Ana', true),
+    resumo:      () => E.sendWeeklyDigest('a@x.com', 'Ana', semana),
+    senhaTrocada: () => E.sendPasswordChangedAlert('a@x.com', 'Ana'),
+    loginNovo:   () => E.sendNewIpLoginAlert('a@x.com', 'Ana', '203.0.113.7'),
+    reativacao:  () => E.sendReengagementEmail('a@x.com', 'Ana', { unsubscribeUrl: 'https://descadastro.exemplo.test/u?x=1' }),
+  }
+  const enviado = () => mockSend.mock.calls[0][0]
+  let appUrlOriginal, replyOriginal
+  beforeEach(() => {
+    mockSend.mockReset(); mockSend.mockResolvedValue({ data: { id: 'e1' }, error: null })
+    appUrlOriginal = process.env.APP_URL; replyOriginal = process.env.EMAIL_REPLY_TO
+    delete process.env.APP_URL; delete process.env.EMAIL_REPLY_TO
+  })
+  afterEach(() => {
+    if (appUrlOriginal === undefined) delete process.env.APP_URL; else process.env.APP_URL = appUrlOriginal
+    if (replyOriginal === undefined) delete process.env.EMAIL_REPLY_TO; else process.env.EMAIL_REPLY_TO = replyOriginal
+  })
+
+  test.each(Object.keys(emails))('%s: sem APP_URL, os links apontam para o domínio próprio e nunca para o endereço técnico (run.app)', async (nome) => {
+    await emails[nome]()
+    const { html } = enviado()
+    expect(html).toContain(`href="${DOMINIO}`)
+    expect(html).not.toContain('run.app')
+    expect(enviado().text || '').not.toContain('run.app')
+  })
+
+  test.each(Object.keys(emails))('%s: APP_URL definida continua mandando (ex.: ambiente de teste)', async (nome) => {
+    process.env.APP_URL = 'https://teste.exemplo.com.br/'
+    await emails[nome]()
+    expect(enviado().html).toContain('href="https://teste.exemplo.com.br')
+    expect(enviado().html).not.toContain(DOMINIO)
+  })
+
+  test('nenhum trecho do e-mail cita o endereço técnico do servidor (o arquivo inteiro, para pegar e-mail novo)', () => {
+    const fonte = require('fs').readFileSync(require('path').join(__dirname, '../src/services/emailService.js'), 'utf8')
+    expect(fonte).not.toMatch(/run\.app/)
+  })
+
+  test('toda mensagem leva Reply-To do suporte (o remetente é noreply, mas o texto convida a responder)', async () => {
+    for (const nome of Object.keys(emails)) {
+      mockSend.mockClear()
+      await emails[nome]()
+      expect(enviado().replyTo).toBe('suportenancy@gmail.com')
+    }
+    mockSend.mockClear()
+    await sendResetEmail('a@x.com', 'Ana', 'https://myfinancepro.com.br/reset?token=abc')
+    expect(enviado().replyTo).toBe('suportenancy@gmail.com')
+  })
+
+  test('EMAIL_REPLY_TO troca o endereço de resposta sem mexer no código; vazio volta ao padrão', async () => {
+    process.env.EMAIL_REPLY_TO = 'respostas@exemplo.com'
+    await emails.boasVindas()
+    expect(enviado().replyTo).toBe('respostas@exemplo.com')
+    mockSend.mockClear()
+    process.env.EMAIL_REPLY_TO = ''
+    await emails.boasVindas()
+    expect(enviado().replyTo).toBe('suportenancy@gmail.com')
   })
 })
