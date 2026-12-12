@@ -52,6 +52,11 @@ model User {
   renewalReminderSent  Boolean   @default(false)
   trialReminderSent    Boolean   @default(false)
   weeklyDigestSentAt   DateTime?
+  // E-mails de lembrete/divulgação (não os transacionais): marketingEmailOptOut = a pessoa pediu para parar
+  // pelo link do próprio e-mail (/api/unsubscribe); reengageEmailSentAt = quando saiu o e-mail único de
+  // "volte ao Nancy" (job de reativação) — a reserva do envio, para nunca mandar duas vezes.
+  marketingEmailOptOut Boolean   @default(false)
+  reengageEmailSentAt  DateTime?
   emailVerified        Boolean   @default(false)
   // Foto de perfil (tela "Dados pessoais", Nancy 2): a imagem fica em UserAvatar (fora desta linha, pra
   // não pesar nas leituras do usuário); aqui só a data da última troca — null = sem foto, e serve de

@@ -658,4 +658,96 @@ async function sendAccountUnlockEmail(toEmail, userName, unlockLink) {
   })
 }
 
-module.exports = { sendMonthlyReport, sendResetEmail, sendRenewalReminderEmail, sendWelcomeEmail, sendTrialExpiryEmail, sendPlanActivationEmail, sendReferralRewardEmail, sendWeeklyDigest, sendPlanExpiredEmail, sendVerificationEmail, sendPasswordChangedAlert, sendNewIpLoginAlert, sendAccountUnlockEmail, sendEmailChangeVerification, sendEmailChangeAlert }
+// E-mail único de reativação ("volte ao Nancy"), de divulgação, não transacional: leva o link de descadastro no rodapé
+// e nos cabeçalhos List-Unsubscribe (o Gmail/Apple Mail mostram "Cancelar inscrição"). Sem promessa de rendimento nem recurso
+// que o app não tem. `imageUrl` é opcional (a arte do topo); `preview` marca o assunto de teste enviado só ao dono.
+const REENGAGE_SUBJECT = 'Sentimos sua falta no Nancy'
+
+async function sendReengagementEmail(toEmail, userName, { unsubscribeUrl, imageUrl = null, preview = false } = {}) {
+  if (!unsubscribeUrl) throw new Error('sendReengagementEmail: unsubscribeUrl é obrigatório.')
+  const appUrl = (process.env.APP_URL || 'https://finance-app-1042158013294.southamerica-east1.run.app').replace(/\/+$/, '')
+  const primeiroNome = String(userName ?? '').trim().split(/\s+/)[0]
+  const saudacao = primeiroNome ? `Olá, ${esc(primeiroNome)}!` : 'Olá!'
+  const saudacaoTexto = primeiroNome ? `Olá, ${primeiroNome}!` : 'Olá!'
+
+  const ALT_IMAGEM = 'Nancy. Sentimos sua falta. Em 2027, deixa o dinheiro crescer. O Tom já está colhendo as moedas. Volte para o Nancy e plante as suas metas para o ano novo.'
+  const item = (titulo, resto) => `
+            <tr>
+              <td style="width:22px;vertical-align:top;padding:0 0 10px;color:#1C48FF;font-size:15px;line-height:1.6;">&bull;</td>
+              <td style="vertical-align:top;padding:0 0 10px;color:#4a5468;font-size:15px;line-height:1.6;"><strong style="color:#1b2333;">${titulo}</strong> ${resto}</td>
+            </tr>`
+
+  const html = `
+    <div style="background:#f4f6fb;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;">
+      <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;font-size:1px;line-height:1px;">O Tom já está colhendo as moedas. Falta só você voltar.</div>
+      <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;">
+        ${imageUrl ? `<a href="${esc(appUrl)}" style="display:block;text-decoration:none;"><img src="${esc(imageUrl)}" alt="${esc(ALT_IMAGEM)}" width="560" style="display:block;width:100%;max-width:560px;height:auto;border:0;"></a>` : ''}
+        <div style="padding:28px;">
+          <p style="color:#1b2333;font-size:18px;margin:0 0 14px;"><strong>${saudacao}</strong></p>
+          <p style="color:#4a5468;font-size:15px;line-height:1.6;margin:0 0 14px;">
+            Faz um tempo que a gente não vê você por aqui, e a verdade é que sentimos a sua falta. O ano novo está chegando, e ele é uma ótima hora para começar de novo, no seu ritmo.
+          </p>
+          <p style="color:#4a5468;font-size:15px;line-height:1.6;margin:0 0 10px;">
+            Voltar leva menos de um minuto. Por onde você pode começar:
+          </p>
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:0 0 14px;">${item('Lance o que você gastou hoje', 'e veja para onde o seu dinheiro está indo.')}${item('Acompanhe as contas do mês', 'num só lugar, sem deixar nenhuma passar.')}${item('Crie uma meta para 2027', 'e acompanhe cada passo até chegar lá.')}
+          </table>
+          <p style="color:#4a5468;font-size:15px;line-height:1.6;margin:0 0 24px;">
+            Não precisa ser perfeito: um lançamento hoje já é um bom começo.
+          </p>
+          <div style="text-align:center;margin:0 0 24px;">
+            <a href="${esc(appUrl)}" style="display:inline-block;background:#1C48FF;color:#ffffff;text-decoration:none;padding:15px 40px;border-radius:12px;font-weight:700;font-size:16px;">Voltar para o Nancy</a>
+          </div>
+          <p style="color:#4a5468;font-size:15px;line-height:1.6;margin:0 0 14px;">
+            Se você já usa o Nancy todo dia, pode ignorar este recado, e obrigado por estar com a gente. E se algo atrapalhou ou faltou por aí, conta para nós em
+            <a href="mailto:contato@myfinancepro.com.br" style="color:#1C48FF;">contato@myfinancepro.com.br</a>. A gente lê tudo.
+          </p>
+          <p style="color:#4a5468;font-size:15px;line-height:1.6;margin:0 0 14px;">Um abraço,<br>Equipe Nancy</p>
+          <p style="color:#8a93a6;font-size:14px;line-height:1.5;margin:0;">P.S. O Tom segue por lá, de olho nas moedas, esperando você.</p>
+        </div>
+      </div>
+      <p style="color:#8a93a6;font-size:12px;line-height:1.5;text-align:center;max-width:560px;margin:16px auto 0;">
+        Você recebeu este e-mail porque tem uma conta no Nancy. Não quer mais receber e-mails de divulgação assim?
+        <a href="${esc(unsubscribeUrl)}" style="color:#8a93a6;">Parar de receber</a>
+      </p>
+    </div>
+  `
+
+  const text = [
+    saudacaoTexto,
+    '',
+    'Faz um tempo que a gente não vê você por aqui, e a verdade é que sentimos a sua falta. O ano novo está chegando, e ele é uma ótima hora para começar de novo, no seu ritmo.',
+    '',
+    'Voltar leva menos de um minuto. Por onde você pode começar:',
+    '- Lance o que você gastou hoje e veja para onde o seu dinheiro está indo.',
+    '- Acompanhe as contas do mês num só lugar, sem deixar nenhuma passar.',
+    '- Crie uma meta para 2027 e acompanhe cada passo até chegar lá.',
+    '',
+    'Não precisa ser perfeito: um lançamento hoje já é um bom começo.',
+    '',
+    `Voltar para o Nancy: ${appUrl}`,
+    '',
+    'Se você já usa o Nancy todo dia, pode ignorar este recado, e obrigado por estar com a gente. E se algo atrapalhou ou faltou por aí, conta para nós em contato@myfinancepro.com.br. A gente lê tudo.',
+    '',
+    'Um abraço,',
+    'Equipe Nancy',
+    '',
+    'P.S. O Tom segue por lá, de olho nas moedas, esperando você.',
+    '',
+    `Você recebeu este e-mail porque tem uma conta no Nancy. Para parar de receber e-mails de divulgação como este: ${unsubscribeUrl}`,
+  ].join('\n')
+
+  await send({
+    from:    FROM,
+    to:      toEmail,
+    subject: preview ? `[PRÉVIA] ${REENGAGE_SUBJECT}` : REENGAGE_SUBJECT,
+    html,
+    text,
+    headers: {
+      'List-Unsubscribe':      `<${unsubscribeUrl}>`,
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    },
+  })
+}
+
+module.exports = { sendReengagementEmail, sendMonthlyReport, sendResetEmail, sendRenewalReminderEmail, sendWelcomeEmail, sendTrialExpiryEmail, sendPlanActivationEmail, sendReferralRewardEmail, sendWeeklyDigest, sendPlanExpiredEmail, sendVerificationEmail, sendPasswordChangedAlert, sendNewIpLoginAlert, sendAccountUnlockEmail, sendEmailChangeVerification, sendEmailChangeAlert }

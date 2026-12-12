@@ -301,7 +301,8 @@ describe('readCsv + buildImportRows — extratos reais', () => {
     expect(() => readCsv(Buffer.from('a;'.repeat(1_000_000)))).toThrow(/coluna de valor/)
     // cabeçalho bom e DEPOIS uma linha de 2 MB: não é extrato, é recusado sem ler a linha inteira
     expect(() => readCsv(Buffer.from('Data;Valor\n' + 'a;'.repeat(1_000_000) + '\n'))).toThrow('Erro ao processar o arquivo CSV.')
-    expect(Date.now() - t0).toBeLessThan(2500)
+    // sozinho leva ~0,6 s; com a suíte inteira em paralelo já passou de 3 s. O limite só precisa pegar travada de verdade (minutos).
+    expect(Date.now() - t0).toBeLessThan(10000)
   })
 
   test('arquivo vazio e mais de 500 linhas viram erro claro', () => {
