@@ -6,7 +6,7 @@
 
 const crypto = require('crypto')
 
-const APP_URL_PADRAO = 'https://finance-app-1042158013294.southamerica-east1.run.app'
+const { urlDoSiteParaEmail } = require('../lib/siteUrl')
 
 function chave() {
   const segredo = process.env.JWT_SECRET
@@ -27,7 +27,7 @@ function verificar(userId, assinatura) {
 }
 
 function linkDeDescadastro(userId) {
-  const base = (process.env.APP_URL || APP_URL_PADRAO).replace(/\/+$/, '')
+  const base = urlDoSiteParaEmail()
   return `${base}/api/unsubscribe?u=${encodeURIComponent(userId)}&t=${assinar(userId)}`
 }
 

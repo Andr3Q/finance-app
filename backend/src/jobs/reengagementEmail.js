@@ -11,6 +11,7 @@
 const prisma = require('../lib/prisma')
 const { sendReengagementEmail } = require('../services/emailService')
 const { linkDeDescadastro } = require('../utils/unsubscribe')
+const { urlDoSiteParaEmail } = require('../lib/siteUrl')
 
 const PAGE = 200
 // Uma chamada roda dentro de UMA requisição do Cloud Run (limite de 300 s) e a Resend aceita ~2 pedidos por segundo:
@@ -25,7 +26,7 @@ const IMAGEM_DO_EMAIL = '/email/reativacao.jpg' // arquivo em frontend/public/em
 const ELEGIVEIS = { emailVerified: true, marketingEmailOptOut: false, reengageEmailSentAt: null }
 
 function urlDaImagem() {
-  const base = (process.env.APP_URL || 'https://finance-app-1042158013294.southamerica-east1.run.app').replace(/\/+$/, '')
+  const base = urlDoSiteParaEmail()
   return `${base}${IMAGEM_DO_EMAIL}`
 }
 
