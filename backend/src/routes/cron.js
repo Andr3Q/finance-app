@@ -54,11 +54,11 @@ router.post('/weekly-digest', async (req, res) => {
 // POST /api/cron/reengagement  { modo: 'contagem' | 'previa' | 'enviar', to?, max? }
 // E-mail único de reativação (disparo MANUAL pelo workflow "E-mail de reativação"; nenhum agendamento chama isto).
 //   contagem → só números.  previa → um e-mail de teste para uma conta existente (`to`).
-//   enviar → para todas as elegíveis, até o teto `max` (o número aprovado na contagem).
+//   enviar → para as elegíveis, até o teto `max` (cumulativo da campanha). `alcance`: confirmados (padrão) | todos (inclui e-mail não confirmado).
 // Janela de 285 s (o Cloud Run corta em 300 s): o limite global de 30 s derrubava a resposta no meio do envio e, com a CPU
 // reduzida fora das requisições, o laço ficava parado. O job tem orçamento de 240 s e devolve `done: false` se não terminar.
 router.post('/reengagement', withResponseTimeout(285_000), async (req, res) => {
-  const { modo = 'contagem', to, max } = req.body || {}
+  const { modo = 'contagem', to, max, alcance = 'confirmados' } = req.body || {}
   try {
     if (modo === 'contagem') return res.json({ ts: new Date().toISOString(), modo, ...(await contarPublico()) })
 
@@ -72,8 +72,9 @@ router.post('/reengagement', withResponseTimeout(285_000), async (req, res) => {
     if (modo === 'enviar') {
       const teto = Number(max)
       if (!Number.isInteger(teto) || teto < 1 || teto > 100000) return res.status(400).json({ error: 'Informe o teto de e-mails (max), um número inteiro maior que zero.' })
-      const result = await sweepReengagement(new Date(), { max: teto, onError: (err, userId) => reportError(err, { tag: '[reengagement] envio', userId }) })
-      return res.json({ ts: new Date().toISOString(), modo, max: teto, ...result })
+      if (alcance !== 'confirmados' && alcance !== 'todos') return res.status(400).json({ error: 'alcance inválido (use confirmados ou todos).' })
+      const result = await sweepReengagement(new Date(), { max: teto, alcance, onError: (err, userId) => reportError(err, { tag: '[reengagement] envio', userId }) })
+      return res.json({ ts: new Date().toISOString(), modo, max: teto, alcance, ...result })
     }
 
     return res.status(400).json({ error: 'modo inválido (use contagem, previa ou enviar).' })

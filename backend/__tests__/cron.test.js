@@ -144,6 +144,22 @@ describe('POST /api/cron/reengagement (e-mail único de reativação, disparo ma
     expect(sweepReengagement).toHaveBeenCalledWith(expect.any(Date), expect.objectContaining({ max: 40 }))
   })
 
+  test('enviar: sem "alcance" é só quem tem e-mail confirmado; "todos" só vale quando pedido de forma explícita', async () => {
+    sweepReengagement.mockResolvedValue({ sent: 0, skipped: 0, errors: 0, done: true })
+    const padrao = await post({ modo: 'enviar', max: 9 })
+    expect(padrao.body.alcance).toBe('confirmados')
+    expect(sweepReengagement).toHaveBeenLastCalledWith(expect.any(Date), expect.objectContaining({ max: 9, alcance: 'confirmados' }))
+    const todos = await post({ modo: 'enviar', max: 19, alcance: 'todos' })
+    expect(todos.body).toMatchObject({ alcance: 'todos', max: 19 })
+    expect(sweepReengagement).toHaveBeenLastCalledWith(expect.any(Date), expect.objectContaining({ max: 19, alcance: 'todos' }))
+  })
+
+  test.each([['TODOS'], ['qualquer'], [''], [1], [true], [null]])('enviar com alcance inválido (%p): 400 e NADA é enviado', async (alcance) => {
+    const res = await post({ modo: 'enviar', max: 10, alcance })
+    expect(res.status).toBe(400)
+    expect(sweepReengagement).not.toHaveBeenCalled()
+  })
+
   test.each([[undefined], [0], [-3], [1.5], ['abc'], [''], [100001], [null]])('enviar sem teto válido (%p): 400 e NADA é enviado', async (max) => {
     const res = await post({ modo: 'enviar', max })
     expect(res.status).toBe(400)

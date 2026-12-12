@@ -4,7 +4,7 @@ jest.mock('../src/services/emailService', () => ({ sendReengagementEmail: jest.f
 
 const prisma = require('./__mocks__/prisma')
 const { sendReengagementEmail } = require('../src/services/emailService')
-const { contarPublico, enviarPrevia, sweepReengagement, urlDaImagem, ELEGIVEIS } = require('../src/jobs/reengagementEmail')
+const { contarPublico, enviarPrevia, sweepReengagement, urlDaImagem, ELEGIVEIS, ELEGIVEIS_TODOS } = require('../src/jobs/reengagementEmail')
 const { verificar } = require('../src/utils/unsubscribe')
 
 const NOW = new Date('2026-12-14T13:00:00Z')
@@ -38,8 +38,10 @@ describe('quem é elegível', () => {
       .mockResolvedValueOnce(12)   // e-mail não confirmado
       .mockResolvedValueOnce(2)    // descadastrados
       .mockResolvedValueOnce(0)    // já enviados
+      .mockResolvedValueOnce(52)   // elegíveis contando as de e-mail não confirmado
     const r = await contarPublico()
-    expect(r).toEqual({ total: 57, elegiveis: 40, naoConfirmados: 12, descadastrados: 2, jaEnviados: 0 })
+    expect(r).toEqual({ total: 57, elegiveis: 40, naoConfirmados: 12, descadastrados: 2, jaEnviados: 0, elegiveisTodos: 52 })
+    expect(prisma.user.count).toHaveBeenNthCalledWith(6, { where: ELEGIVEIS_TODOS })
     expect(prisma.user.count).toHaveBeenNthCalledWith(2, { where: ELEGIVEIS })
     expect(prisma.user.count).toHaveBeenNthCalledWith(3, { where: { emailVerified: false } })
     expect(prisma.user.count).toHaveBeenNthCalledWith(4, { where: { emailVerified: true, marketingEmailOptOut: true } })
@@ -195,6 +197,47 @@ describe('teto de segurança (o número aprovado antes do envio)', () => {
     expect(sendReengagementEmail).not.toHaveBeenCalled()
     expect(prisma.user.updateMany).toHaveBeenCalledTimes(2)
     expect(prisma.user.updateMany.mock.calls[1][0]).toEqual({ where: { id: 'u001', reengageEmailSentAt: NOW }, data: { reengageEmailSentAt: null } })
+  })
+})
+
+describe('alcance (2ª fase: contas de e-mail não confirmado, só quando pedido)', () => {
+  test('os filtros: confirmados exige e-mail confirmado; todos NÃO exige, mas continua respeitando descadastro e quem já recebeu', () => {
+    expect(ELEGIVEIS).toEqual({ emailVerified: true, marketingEmailOptOut: false, reengageEmailSentAt: null })
+    expect(ELEGIVEIS_TODOS).toEqual({ marketingEmailOptOut: false, reengageEmailSentAt: null })
+  })
+
+  test('sem alcance é "confirmados": busca e reserva só com e-mail confirmado', async () => {
+    prisma.user.findMany.mockResolvedValueOnce([user(1)])
+    await rodar()
+    expect(prisma.user.findMany.mock.calls[0][0].where).toEqual(ELEGIVEIS)
+    expect(prisma.user.updateMany.mock.calls[0][0].where).toEqual({ id: 'u001', ...ELEGIVEIS })
+  })
+
+  test('alcance "todos": busca e reserva sem exigir e-mail confirmado (e continua barrando descadastrados e já enviados)', async () => {
+    prisma.user.findMany.mockResolvedValueOnce([user(1)])
+    const r = await rodar({ alcance: 'todos' })
+    expect(r.sent).toBe(1)
+    expect(prisma.user.findMany.mock.calls[0][0].where).toEqual(ELEGIVEIS_TODOS)
+    expect(prisma.user.findMany.mock.calls[0][0].where).not.toHaveProperty('emailVerified')
+    expect(prisma.user.updateMany.mock.calls[0][0].where).toEqual({ id: 'u001', ...ELEGIVEIS_TODOS })
+    expect(prisma.user.updateMany.mock.calls[0][0].where).toMatchObject({ marketingEmailOptOut: false, reengageEmailSentAt: null })
+  })
+
+  test('o teto é cumulativo também no alcance "todos" (lotes: 9 já enviados + teto 19 = só mais 10)', async () => {
+    let n = 9
+    prisma.user.updateMany.mockImplementation(async ({ data }) => { n += data.reengageEmailSentAt === null ? -1 : 1; return { count: 1 } })
+    prisma.user.count.mockImplementation(async () => n)
+    prisma.user.findMany.mockResolvedValueOnce(Array.from({ length: 15 }, (_, i) => user(i + 1)))
+    const r = await rodar({ alcance: 'todos', max: 19 })
+    expect(r).toMatchObject({ sent: 10, limitReached: true })
+    expect(n).toBe(19)
+  })
+
+  test.each([['TODOS'], ['qualquer'], [''], [null], [1]])('alcance inválido (%p): erro antes de tocar no banco ou enviar', async (alcance) => {
+    await expect(rodar({ alcance })).rejects.toThrow(/alcance inválido/)
+    expect(prisma.user.count).not.toHaveBeenCalled()
+    expect(prisma.user.updateMany).not.toHaveBeenCalled()
+    expect(sendReengagementEmail).not.toHaveBeenCalled()
   })
 })
 

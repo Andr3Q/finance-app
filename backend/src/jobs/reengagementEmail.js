@@ -5,6 +5,7 @@
 //   previa   → manda UM e-mail de teste, com "[PRÉVIA]" no assunto, para uma conta que já existe (não marca ninguém).
 //   enviar   → manda para todas as elegíveis, até o TETO informado (o número aprovado antes, lido da contagem).
 // Elegível = e-mail confirmado + não pediu para parar (marketingEmailOptOut) + ainda não recebeu (reengageEmailSentAt).
+// Alcance 'todos' (explícito) também inclui as contas de e-mail não confirmado, para a 2ª fase, em lotes.
 // Mesmo molde do resumo semanal: a reserva (reengageEmailSentAt) é gravada ANTES de enviar e de forma condicional,
 // então duas execuções ao mesmo tempo não duplicam e, no pior caso (falha depois de enviar), a pessoa NÃO recebe duas vezes.
 
@@ -23,6 +24,11 @@ const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
 const IMAGEM_DO_EMAIL = '/email/reativacao.jpg' // arquivo em frontend/public/email/ (servido pelo próprio app)
 
 const ELEGIVEIS = { emailVerified: true, marketingEmailOptOut: false, reengageEmailSentAt: null }
+// 2ª fase (só com alcance 'todos', sempre explícito): contas cujo e-mail NUNCA foi confirmado. O endereço pode estar digitado
+// errado (devolução na Resend, que pede < 4% e pode pausar a conta inteira, inclusive os e-mails de senha e de login).
+// Por isso o padrão continua sendo só os confirmados e o envio dessa fase é em lotes (o teto `max` é cumulativo).
+const ELEGIVEIS_TODOS = { marketingEmailOptOut: false, reengageEmailSentAt: null }
+const ALCANCES = { confirmados: ELEGIVEIS, todos: ELEGIVEIS_TODOS }
 
 function urlDaImagem() {
   const base = (process.env.APP_URL || 'https://finance-app-1042158013294.southamerica-east1.run.app').replace(/\/+$/, '')
@@ -36,7 +42,8 @@ async function contarPublico() {
   const naoConfirmados = await prisma.user.count({ where: { emailVerified: false } })
   const descadastrados = await prisma.user.count({ where: { emailVerified: true, marketingEmailOptOut: true } })
   const jaEnviados     = await prisma.user.count({ where: { reengageEmailSentAt: { not: null } } })
-  return { total, elegiveis, naoConfirmados, descadastrados, jaEnviados }
+  const elegiveisTodos = await prisma.user.count({ where: ELEGIVEIS_TODOS }) // inclui as de e-mail não confirmado (alcance "todos")
+  return { total, elegiveis, naoConfirmados, descadastrados, jaEnviados, elegiveisTodos }
 }
 
 // A prévia só vai para uma conta que já existe (nunca para um endereço qualquer): o segredo do cron não vira "disparador de
@@ -50,8 +57,8 @@ async function enviarPrevia(to) {
   return { ok: true }
 }
 
-async function enviarParaUsuario(user, now, imageUrl, max) {
-  const reservou = await prisma.user.updateMany({ where: { id: user.id, ...ELEGIVEIS }, data: { reengageEmailSentAt: now } })
+async function enviarParaUsuario(user, now, imageUrl, max, filtro) {
+  const reservou = await prisma.user.updateMany({ where: { id: user.id, ...filtro }, data: { reengageEmailSentAt: now } })
   if (!reservou || reservou.count !== 1) return 'skipped'
   // TETO conferido DEPOIS de reservar e contra o total do banco, não contra um contador local da execução: duas execuções
   // ao mesmo tempo enxergam a reserva uma da outra, e quem passar do teto devolve a sua e para. No pior caso as duas
@@ -75,7 +82,9 @@ async function enviarParaUsuario(user, now, imageUrl, max) {
   return 'sent'
 }
 
-async function sweepReengagement(now = new Date(), { max, imageUrl = urlDaImagem(), budgetMs = BUDGET_MS, paceMs = PACE_MS, sleepFn = sleep, onError = () => {} } = {}) {
+async function sweepReengagement(now = new Date(), { max, alcance = 'confirmados', imageUrl = urlDaImagem(), budgetMs = BUDGET_MS, paceMs = PACE_MS, sleepFn = sleep, onError = () => {} } = {}) {
+  const filtro = ALCANCES[alcance]
+  if (!filtro) throw new Error(`sweepReengagement: alcance inválido (${String(alcance)})`)
   const result = { sent: 0, skipped: 0, errors: 0, done: true }
   // TETO: no máximo `max` e-mails da campanha inteira (somando as chamadas anteriores). Se alguém criar conta depois da
   // contagem aprovada, ela fica de fora em vez de receber um e-mail que ninguém aprovou. A conferência de verdade é a de
@@ -89,7 +98,7 @@ async function sweepReengagement(now = new Date(), { max, imageUrl = urlDaImagem
 
   for (;;) {
     const users = await prisma.user.findMany({
-      where:   { ...ELEGIVEIS, ...(cursor ? { id: { gt: cursor } } : {}) },
+      where:   { ...filtro, ...(cursor ? { id: { gt: cursor } } : {}) },
       select:  { id: true, email: true, name: true },
       orderBy: { id: 'asc' },
       take:    PAGE,
@@ -99,7 +108,7 @@ async function sweepReengagement(now = new Date(), { max, imageUrl = urlDaImagem
     for (const user of users) {
       if (Date.now() - started > budgetMs) { result.done = false; return result } // sem tempo: a próxima chamada continua
       try {
-        const r = await enviarParaUsuario(user, now, imageUrl, max)
+        const r = await enviarParaUsuario(user, now, imageUrl, max, filtro)
         consecutiveErrors = 0
         if (r === 'teto') { result.limitReached = true; return result }
         if (r === 'sent') { result.sent++; if (paceMs > 0) await sleepFn(paceMs) }
@@ -117,4 +126,4 @@ async function sweepReengagement(now = new Date(), { max, imageUrl = urlDaImagem
   return result
 }
 
-module.exports = { contarPublico, enviarPrevia, sweepReengagement, urlDaImagem, IMAGEM_DO_EMAIL, ELEGIVEIS }
+module.exports = { contarPublico, enviarPrevia, sweepReengagement, urlDaImagem, IMAGEM_DO_EMAIL, ELEGIVEIS, ELEGIVEIS_TODOS }
