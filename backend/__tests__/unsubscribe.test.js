@@ -79,6 +79,19 @@ describe('link de descadastro (assinatura)', () => {
       delete process.env.APP_URL
     }
   })
+
+  test('sem APP_URL o link usa o domínio próprio (nunca o endereço técnico run.app) e a assinatura confere', () => {
+    const original = process.env.APP_URL
+    delete process.env.APP_URL
+    try {
+      const link = new URL(linkDeDescadastro(ID))
+      expect(link.origin + link.pathname).toBe('https://myfinancepro.com.br/api/unsubscribe')
+      expect(link.href).not.toContain('run.app')
+      expect(verificar(link.searchParams.get('u'), link.searchParams.get('t'))).toBe(true)
+    } finally {
+      if (original !== undefined) process.env.APP_URL = original
+    }
+  })
 })
 
 describe('GET /api/unsubscribe — só mostra a confirmação, nunca altera nada', () => {

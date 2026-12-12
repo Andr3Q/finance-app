@@ -6,6 +6,7 @@
 // ═══════════════════════════════════════════════════════
 
 const { Resend } = require('resend')
+const { urlDoSiteParaEmail } = require('../lib/siteUrl')
 
 // Escapa caracteres especiais HTML para evitar injeção nos templates de e-mail
 function esc(str) {
@@ -24,6 +25,16 @@ const resend = new Resend(process.env.RESEND_API_KEY || 'not_configured')
 
 const FROM = process.env.EMAIL_FROM || 'Nancy <noreply@nancy.app>'
 
+// Para onde vão as RESPOSTAS. O remetente é "noreply", mas os e-mails convidam a escrever para o suporte e a Resend recomenda
+// um endereço de resposta que exista (sem ele, quem responde fala com ninguém). Lido a cada envio; um e-mail pode definir o seu.
+const REPLY_TO_PADRAO = 'suportenancy@gmail.com'
+// Um valor com erro de digitação faria a Resend recusar TODO envio (senha, confirmação, alertas): só vale se tiver cara de e-mail.
+const parecEmail = (v) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(v)
+const respostaPara = () => {
+  const definido = String(process.env.EMAIL_REPLY_TO || '').trim()
+  return parecEmail(definido) ? definido : REPLY_TO_PADRAO
+}
+
 // O SDK da Resend NÃO lança exceção quando a API rejeita o envio (domínio não
 // verificado, remetente inválido, limite de conta, etc.) — ele resolve
 // normalmente com { data: null, error: {...} }. Sem checar esse campo, uma
@@ -33,7 +44,7 @@ const FROM = process.env.EMAIL_FROM || 'Nancy <noreply@nancy.app>'
 // rejeitava silenciosamente todo envio para qualquer destinatário que não
 // fosse o dono da conta Resend, e o app respondia "e-mail enviado" mesmo assim.
 async function send(payload) {
-  const { error } = await resend.emails.send(payload)
+  const { error } = await resend.emails.send({ replyTo: respostaPara(), ...payload })
   if (error) {
     throw new Error(`Resend rejeitou o envio: ${error.message || error.name || JSON.stringify(error)}`)
   }
@@ -136,7 +147,7 @@ async function sendResetEmail(toEmail, userName, resetLink) {
 }
 
 async function sendRenewalReminderEmail(toEmail, userName, planName, daysLeft) {
-  const appUrl    = process.env.APP_URL || 'https://finance-app-1042158013294.southamerica-east1.run.app'
+  const appUrl    = urlDoSiteParaEmail()
   const planLabel = planName === 'elite' ? 'Elite' : 'Pro'
   const urgency   = daysLeft <= 1 ? 'expira hoje' : `expira em ${daysLeft} dias`
 
@@ -179,7 +190,7 @@ async function sendRenewalReminderEmail(toEmail, userName, planName, daysLeft) {
 }
 
 async function sendWelcomeEmail(toEmail, userName, trialEndsAt) {
-  const appUrl   = process.env.APP_URL || 'https://finance-app-1042158013294.southamerica-east1.run.app'
+  const appUrl   = urlDoSiteParaEmail()
   const trialEnd = new Date(trialEndsAt).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
 
   const html = `
@@ -225,7 +236,7 @@ async function sendWelcomeEmail(toEmail, userName, trialEndsAt) {
 }
 
 async function sendTrialExpiryEmail(toEmail, userName, daysLeft) {
-  const appUrl  = process.env.APP_URL || 'https://finance-app-1042158013294.southamerica-east1.run.app'
+  const appUrl  = urlDoSiteParaEmail()
   const urgency = daysLeft <= 1 ? 'expira hoje' : `expira em ${daysLeft} ${daysLeft === 1 ? 'dia' : 'dias'}`
 
   const html = `
@@ -265,7 +276,7 @@ async function sendTrialExpiryEmail(toEmail, userName, daysLeft) {
 }
 
 async function sendPlanActivationEmail(toEmail, userName, plan, planExpiresAt) {
-  const appUrl    = process.env.APP_URL || 'https://finance-app-1042158013294.southamerica-east1.run.app'
+  const appUrl    = urlDoSiteParaEmail()
   const planLabel = plan === 'elite' ? 'Elite' : 'Pro'
   const expiresOn = new Date(planExpiresAt).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
   const color     = plan === 'elite' ? '#a855f7' : '#00ffcc'
@@ -306,7 +317,7 @@ async function sendPlanActivationEmail(toEmail, userName, plan, planExpiresAt) {
 }
 
 async function sendReferralRewardEmail(toEmail, referrerName, referredName) {
-  const appUrl = process.env.APP_URL || 'https://finance-app-1042158013294.southamerica-east1.run.app'
+  const appUrl = urlDoSiteParaEmail()
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; background: #f5f5f5; padding: 20px;">
@@ -344,7 +355,7 @@ async function sendReferralRewardEmail(toEmail, referrerName, referredName) {
 }
 
 async function sendPlanExpiredEmail(toEmail, userName, wasTrialOrPaid) {
-  const appUrl   = process.env.APP_URL || 'https://finance-app-1042158013294.southamerica-east1.run.app'
+  const appUrl   = urlDoSiteParaEmail()
   const subject  = wasTrialOrPaid === 'trial' ? 'Seu trial Pro encerrou — Nancy' : 'Seu plano expirou — Nancy'
   const headline = wasTrialOrPaid === 'trial' ? 'Seu trial de 7 dias encerrou' : 'Seu plano expirou'
   const detail   = wasTrialOrPaid === 'trial'
@@ -494,7 +505,7 @@ async function sendEmailChangeAlert(toEmail, userName, newEmail) {
 }
 
 async function sendWeeklyDigest(toEmail, userName, weekData) {
-  const appUrl = process.env.APP_URL || 'https://finance-app-1042158013294.southamerica-east1.run.app'
+  const appUrl = urlDoSiteParaEmail()
   const { totalExpenses, totalIncome, topCategory, transactionCount, balance } = weekData
 
   const fmtBRL       = (v) => `R$ ${Math.abs(v).toFixed(2).replace('.', ',')}`
@@ -536,7 +547,7 @@ async function sendWeeklyDigest(toEmail, userName, weekData) {
 }
 
 async function sendPasswordChangedAlert(toEmail, userName) {
-  const appUrl = process.env.APP_URL || 'https://myfinancepro.com.br'
+  const appUrl = urlDoSiteParaEmail()
   const now    = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' })
 
   const html = `
@@ -575,7 +586,7 @@ async function sendPasswordChangedAlert(toEmail, userName) {
 }
 
 async function sendNewIpLoginAlert(toEmail, userName, ip) {
-  const appUrl = process.env.APP_URL || 'https://myfinancepro.com.br'
+  const appUrl = urlDoSiteParaEmail()
   const now    = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' })
 
   const html = `
@@ -665,7 +676,7 @@ const REENGAGE_SUBJECT = 'Sentimos sua falta no Nancy'
 
 async function sendReengagementEmail(toEmail, userName, { unsubscribeUrl, imageUrl = null, preview = false } = {}) {
   if (!unsubscribeUrl) throw new Error('sendReengagementEmail: unsubscribeUrl é obrigatório.')
-  const appUrl = (process.env.APP_URL || 'https://finance-app-1042158013294.southamerica-east1.run.app').replace(/\/+$/, '')
+  const appUrl = urlDoSiteParaEmail()
   const primeiroNome = String(userName ?? '').trim().split(/\s+/)[0]
   const saudacao = primeiroNome ? `Olá, ${esc(primeiroNome)}!` : 'Olá!'
   const saudacaoTexto = primeiroNome ? `Olá, ${primeiroNome}!` : 'Olá!'

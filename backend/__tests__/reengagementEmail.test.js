@@ -235,4 +235,10 @@ describe('prévia', () => {
     process.env.APP_URL = 'https://app.exemplo.com.br/'
     try { expect(urlDaImagem()).toBe('https://app.exemplo.com.br/email/reativacao.jpg') } finally { delete process.env.APP_URL }
   })
+
+  test('sem APP_URL a imagem vem do domínio próprio (o mesmo do remetente), não do endereço técnico run.app', () => {
+    const original = process.env.APP_URL
+    delete process.env.APP_URL
+    try { expect(urlDaImagem()).toBe('https://myfinancepro.com.br/email/reativacao.jpg') } finally { if (original !== undefined) process.env.APP_URL = original }
+  })
 })
