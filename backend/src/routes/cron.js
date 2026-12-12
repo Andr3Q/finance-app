@@ -7,7 +7,9 @@ const express = require('express')
 const crypto  = require('crypto')
 const { sweepPendingPlanReminders } = require('../jobs/planReminders')
 const { sweepWeeklyDigests } = require('../jobs/weeklyDigest')
+const { contarPublico, enviarPrevia, sweepReengagement } = require('../jobs/reengagementEmail')
 const { reportError } = require('../lib/sentry')
+const { withResponseTimeout } = require('../lib/responseTimeout')
 
 const router = express.Router()
 
@@ -46,6 +48,38 @@ router.post('/weekly-digest', async (req, res) => {
   } catch (err) {
     reportError(err, { tag: '[cron] weekly-digest' })
     res.status(500).json({ error: 'Erro no envio do resumo semanal.' })
+  }
+})
+
+// POST /api/cron/reengagement  { modo: 'contagem' | 'previa' | 'enviar', to?, max? }
+// E-mail único de reativação (disparo MANUAL pelo workflow "E-mail de reativação"; nenhum agendamento chama isto).
+//   contagem → só números.  previa → um e-mail de teste para uma conta existente (`to`).
+//   enviar → para todas as elegíveis, até o teto `max` (o número aprovado na contagem).
+// Janela de 285 s (o Cloud Run corta em 300 s): o limite global de 30 s derrubava a resposta no meio do envio e, com a CPU
+// reduzida fora das requisições, o laço ficava parado. O job tem orçamento de 240 s e devolve `done: false` se não terminar.
+router.post('/reengagement', withResponseTimeout(285_000), async (req, res) => {
+  const { modo = 'contagem', to, max } = req.body || {}
+  try {
+    if (modo === 'contagem') return res.json({ ts: new Date().toISOString(), modo, ...(await contarPublico()) })
+
+    if (modo === 'previa') {
+      if (typeof to !== 'string' || !to.includes('@')) return res.status(400).json({ error: 'Informe o destinatário da prévia (to).' })
+      const r = await enviarPrevia(to)
+      if (!r.ok) return res.status(404).json({ error: 'Não há conta com esse e-mail para a prévia.' })
+      return res.json({ ts: new Date().toISOString(), modo, ok: true })
+    }
+
+    if (modo === 'enviar') {
+      const teto = Number(max)
+      if (!Number.isInteger(teto) || teto < 1 || teto > 100000) return res.status(400).json({ error: 'Informe o teto de e-mails (max), um número inteiro maior que zero.' })
+      const result = await sweepReengagement(new Date(), { max: teto, onError: (err, userId) => reportError(err, { tag: '[reengagement] envio', userId }) })
+      return res.json({ ts: new Date().toISOString(), modo, max: teto, ...result })
+    }
+
+    return res.status(400).json({ error: 'modo inválido (use contagem, previa ou enviar).' })
+  } catch (err) {
+    reportError(err, { tag: '[cron] reengagement' })
+    res.status(500).json({ error: 'Erro no envio da reativação.' })
   }
 })
 

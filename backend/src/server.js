@@ -37,6 +37,7 @@ const crypto       = require('crypto')
 const { apiLimiter, staticLimiter } = require('./middleware/rateLimiter')
 const { clientIpMiddleware } = require('./middleware/clientIp')
 const { staticAssets } = require('./middleware/staticAssets')
+const { permitirEmbutir } = require('./middleware/publicImage')
 const { stagingGate, gateDeniedLimiter } = require('./middleware/stagingGate')
 const authRoutes          = require('./routes/auth')
 const transactionRoutes   = require('./routes/transactions')
@@ -54,6 +55,7 @@ const monitorRoutes       = require('./routes/monitor')
 const clientLogRoutes     = require('./routes/clientLog')
 const adminRoutes         = require('./routes/admin')
 const cronRoutes          = require('./routes/cron')
+const unsubscribeRoutes   = require('./routes/unsubscribe')
 const errorHandler        = require('./interfaces/http/middlewares/errorHandler')
 
 // ── Logger estruturado (pino) ───────────────────────────
@@ -210,6 +212,8 @@ if (isProd) {
   // (custo de egress + cada acesso pode acordar o container escalado a
   // zero) — antes, esse express.static devolvia max-age=0 pra tudo.
   const LONG_CACHE_EXT = /\.(?:png|jpe?g|svg|webp|ico|mp4|webm)$/i
+  // Imagem do e-mail de reativação: precisa poder ser embutida por leitores de e-mail (ver middleware/publicImage.js)
+  app.use('/email', permitirEmbutir)
   app.use(express.static(publicPath, {
     maxAge: 0,
     setHeaders(res, filePath) {
@@ -294,6 +298,8 @@ app.use('/api/monitor',     monitorRoutes)
 app.use('/api/client-log', clientLogRoutes)
 app.use('/api/admin',       adminRoutes)
 app.use('/api/cron',        cronRoutes)
+// Descadastro dos e-mails de lembrete/divulgação: pública, protegida pela assinatura do link (sem login).
+app.use('/api/unsubscribe', unsubscribeRoutes)
 
 // ── Health endpoints (antes do SPA catch-all) ───────────
 // Cliente DEDICADO ao health check — completamente separado do pool principal.

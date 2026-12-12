@@ -1,0 +1,103 @@
+name: E-mail de reativação (manual)
+
+# Disparo MANUAL do e-mail único "volte ao Nancy" (POST /api/cron/reengagement). Não tem agendamento: só roda quando alguém
+# aciona em Actions → "E-mail de reativação (manual)" → Run workflow.
+#   1) contagem (padrão) → só números: quantas contas entram, quantas ficam de fora e por quê. Não envia nada.
+#   2) previa            → manda UM e-mail de teste, com "[PRÉVIA]" no assunto, para a conta do segredo CAMPAIGN_PREVIEW_TO
+#                          (o e-mail precisa ser de uma conta que existe no ambiente). Não marca ninguém como enviado.
+#   3) enviar            → manda para todas as elegíveis, até o TETO informado em "max" (use o "elegiveis" da contagem aprovada).
+# Só envia de verdade em produção: na homologação as contas são de teste, com e-mails que não existem.
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Ambiente alvo'
+        type: choice
+        default: staging
+        options: [staging, production]
+      modo:
+        description: 'contagem (só números) | previa (1 e-mail de teste) | enviar (para todas as elegíveis)'
+        type: choice
+        default: contagem
+        options: [contagem, previa, enviar]
+      max:
+        description: 'Só para "enviar": teto de e-mails (o número "elegiveis" da contagem aprovada)'
+        type: string
+        default: '0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: email-reativacao
+  cancel-in-progress: false
+
+jobs:
+  reativacao:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Chamar o servidor
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          PREVIEW_TO: ${{ secrets.CAMPAIGN_PREVIEW_TO }}
+          TARGET_ENV: ${{ inputs.environment }}
+          MODO: ${{ inputs.modo }}
+          MAX: ${{ inputs.max }}
+        run: |
+          if [ "$TARGET_ENV" = "staging" ]; then
+            URL="https://finance-app-staging-vzcnezphtq-rj.a.run.app/api/cron/reengagement"
+          else
+            URL="https://finance-app-1042158013294.southamerica-east1.run.app/api/cron/reengagement"
+          fi
+
+          if [ "$TARGET_ENV" = "staging" ] && [ "$MODO" != "contagem" ]; then
+            echo "Na homologação só a contagem é permitida: as contas de lá são de teste e os e-mails não existem."
+            exit 1
+          fi
+
+          case "$MODO" in
+            contagem)
+              BODY=$(jq -n '{modo: "contagem"}')
+              ;;
+            previa)
+              if [ -z "$PREVIEW_TO" ]; then echo "Falta o segredo CAMPAIGN_PREVIEW_TO (o e-mail da conta que recebe a prévia)."; exit 1; fi
+              BODY=$(jq -n --arg to "$PREVIEW_TO" '{modo: "previa", to: $to}')
+              ;;
+            enviar)
+              if ! [[ "$MAX" =~ ^[0-9]+$ ]] || [ "$MAX" -lt 1 ]; then echo "Informe em 'max' o teto de e-mails (um número maior que zero)."; exit 1; fi
+              BODY=$(jq -n --argjson max "$MAX" '{modo: "enviar", max: $max}')
+              ;;
+            *)
+              echo "Modo inválido."; exit 1
+              ;;
+          esac
+
+          # No envio cada chamada tem um orçamento de ~4 min (o Cloud Run corta a requisição em 300s) e devolve "done": false
+          # quando ainda há gente na fila — chama de novo até terminar (quem já recebeu não entra de novo e o teto vale para a
+          # campanha inteira). Contagem e prévia terminam na primeira chamada.
+          for i in $(seq 1 10); do
+            STATUS=$(curl -s -o /tmp/response.json -w "%{http_code}" --max-time 330 \
+              -X POST "$URL" \
+              -H "x-cron-secret: $CRON_SECRET" \
+              -H "Content-Type: application/json" \
+              -d "$BODY")
+
+            echo "Chamada $i — HTTP status: $STATUS"
+            cat /tmp/response.json
+            echo
+
+            if [ "$STATUS" != "200" ]; then
+              echo "Falha: status $STATUS"
+              exit 1
+            fi
+
+            # ATENÇÃO: no jq, `.done // true` trata false como "vazio" e devolveria true — por isso a comparação é explícita.
+            if [ "$MODO" != "enviar" ] || [ "$(jq -r 'if .done == false then "nao" else "sim" end' /tmp/response.json)" = "sim" ]; then
+              exit 0
+            fi
+          done
+
+          echo "Ainda havia gente na fila depois de 10 chamadas (ou falhas seguidas na Resend). Veja o resultado acima."
+          exit 1
