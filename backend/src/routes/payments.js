@@ -7,12 +7,13 @@ const { UUID_REGEX } = require('../utils/constants')
 const { sendPlanActivationEmail } = require('../services/emailService')
 const { paymentLimiter, webhookLimiter } = require('../middleware/rateLimiter')
 const { reportError } = require('../lib/sentry')
+const { urlDoSiteParaEmail: siteUrl } = require('../lib/siteUrl')
 
 const router  = express.Router()
 const APP_URL = process.env.APP_URL || 'https://finance-app-1042158013294.southamerica-east1.run.app'
-// Para onde a PESSOA volta depois de pagar: o domínio do app, o mesmo em que ela usa o Nancy e onde o cookie de sessão foi criado
-// (cookie de um domínio não vale em outro). O aviso automático de pagamento (webhook) continua no APP_URL de sempre, de propósito.
-const siteUrl = () => String(process.env.APP_URL || 'https://myfinancepro.com.br').replace(/\/+$/, '')
+// Para onde a PESSOA volta depois de pagar (back_urls): o domínio do app, o mesmo em que ela usa o Nancy e onde o cookie de sessão
+// foi criado (cookie de um domínio não vale em outro). O aviso automático de pagamento (webhook, notification_url) NÃO mudou:
+// segue o APP_URL de sempre, com o endereço técnico como padrão.
 
 // Verifica assinatura HMAC do webhook do Mercado Pago.
 // Sem MP_WEBHOOK_SECRET configurado, rejeita sempre — não há modo permissivo.
