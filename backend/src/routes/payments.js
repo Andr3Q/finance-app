@@ -10,6 +10,9 @@ const { reportError } = require('../lib/sentry')
 
 const router  = express.Router()
 const APP_URL = process.env.APP_URL || 'https://finance-app-1042158013294.southamerica-east1.run.app'
+// Para onde a PESSOA volta depois de pagar: o domínio do app, o mesmo em que ela usa o Nancy e onde o cookie de sessão foi criado
+// (cookie de um domínio não vale em outro). O aviso automático de pagamento (webhook) continua no APP_URL de sempre, de propósito.
+const siteUrl = () => String(process.env.APP_URL || 'https://myfinancepro.com.br').replace(/\/+$/, '')
 
 // Verifica assinatura HMAC do webhook do Mercado Pago.
 // Sem MP_WEBHOOK_SECRET configurado, rejeita sempre — não há modo permissivo.
@@ -129,9 +132,9 @@ router.post('/create-preference', authMiddleware, paymentLimiter, (req, res, nex
         payer: { email: user.email, name: user.name },
         external_reference: `${req.userId}|${plan}|${period}`,
         back_urls: {
-          success: `${APP_URL}/planos?payment=success`,
-          failure: `${APP_URL}/planos?payment=failure`,
-          pending: `${APP_URL}/planos?payment=pending`,
+          success: `${siteUrl()}/planos?payment=success`,
+          failure: `${siteUrl()}/planos?payment=failure`,
+          pending: `${siteUrl()}/planos?payment=pending`,
         },
         auto_return:          'approved',
         notification_url:     `${APP_URL}/api/payments/webhook`,
