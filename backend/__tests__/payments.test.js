@@ -172,6 +172,51 @@ describe('POST /api/payments/create-preference', () => {
     expect(notification_url).toContain('/api/payments/webhook')
   })
 
+  test('a pessoa volta ao domínio próprio; o aviso de pagamento (webhook) NÃO vai para o domínio próprio', async () => {
+    const original = process.env.APP_URL
+    delete process.env.APP_URL // o retorno lê a variável a cada pagamento: um .env local com APP_URL não pode interferir no teste
+    try {
+      prisma.user.findUnique.mockResolvedValue({ email: 'u@t.com', name: 'U' })
+      const mockCreate = jest.fn().mockResolvedValue({ init_point: 'https://www.mercadopago.com.br/1' })
+      Preference.mockImplementation(() => ({ create: mockCreate }))
+
+      await request(app)
+        .post(ENDPOINT)
+        .set('Authorization', `Bearer ${makeToken()}`)
+        .send({ plan: 'pro', period: 'monthly' })
+
+      const { back_urls, notification_url } = mockCreate.mock.calls[0][0].body
+      expect(back_urls).toEqual({
+        success: 'https://myfinancepro.com.br/planos?payment=success',
+        failure: 'https://myfinancepro.com.br/planos?payment=failure',
+        pending: 'https://myfinancepro.com.br/planos?payment=pending',
+      })
+      expect(notification_url).toMatch(/\/api\/payments\/webhook$/)
+      expect(notification_url).not.toContain('myfinancepro.com.br')
+    } finally {
+      if (original !== undefined) process.env.APP_URL = original
+    }
+  })
+
+  test('com APP_URL definida (ex.: outro ambiente), o retorno usa esse endereço sem barra sobrando', async () => {
+    const original = process.env.APP_URL
+    process.env.APP_URL = 'https://teste.exemplo.com.br/'
+    try {
+      prisma.user.findUnique.mockResolvedValue({ email: 'u@t.com', name: 'U' })
+      const mockCreate = jest.fn().mockResolvedValue({ init_point: 'https://www.mercadopago.com.br/1' })
+      Preference.mockImplementation(() => ({ create: mockCreate }))
+
+      await request(app)
+        .post(ENDPOINT)
+        .set('Authorization', `Bearer ${makeToken()}`)
+        .send({ plan: 'pro', period: 'monthly' })
+
+      expect(mockCreate.mock.calls[0][0].body.back_urls.success).toBe('https://teste.exemplo.com.br/planos?payment=success')
+    } finally {
+      if (original === undefined) delete process.env.APP_URL; else process.env.APP_URL = original
+    }
+  })
+
   test('500 quando o Mercado Pago lança erro', async () => {
     prisma.user.findUnique.mockResolvedValue({ email: 'u@t.com', name: 'U' })
     Preference.mockImplementation(() => ({ create: jest.fn().mockRejectedValue(new Error('MP timeout')) }))
