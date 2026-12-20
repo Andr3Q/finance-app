@@ -52,7 +52,7 @@ test.describe('Auth — Login', () => {
 
     await page.goto('/login')
     await page.getByPlaceholder('voce@email.com').fill('ana@test.com')
-    await page.getByPlaceholder('••••••••').fill('Senha@123')
+    await page.getByPlaceholder('Sua senha').fill('Senha@123')
     await page.getByRole('button', { name: /^entrar$/i }).click()
 
     await expect(page).toHaveURL(/\/(dashboard|transactions)?$/)
@@ -64,7 +64,7 @@ test.describe('Auth — Login', () => {
 
     await page.goto('/login')
     await page.getByPlaceholder('voce@email.com').fill('errado@test.com')
-    await page.getByPlaceholder('••••••••').fill('SenhaErrada1')
+    await page.getByPlaceholder('Sua senha').fill('SenhaErrada1')
     await page.getByRole('button', { name: /^entrar$/i }).click()
 
     await expect(page.getByText(/e-mail ou senha incorretos/i)).toBeVisible()
@@ -89,7 +89,7 @@ test.describe('Auth — Login', () => {
 
     await page.goto('/login')
     await page.getByPlaceholder('voce@email.com').fill('ana@test.com')
-    await page.getByPlaceholder('••••••••').fill('Senha@123')
+    await page.getByPlaceholder('Sua senha').fill('Senha@123')
     await page.getByRole('button', { name: /^entrar$/i }).click()
 
     // Exibe campo do código 2FA (placeholder "000 000")
@@ -103,7 +103,7 @@ test.describe('Auth — Login', () => {
 
     await page.goto('/login')
     await page.getByPlaceholder('voce@email.com').fill('ana@test.com')
-    await page.getByPlaceholder('••••••••').fill('Senha@123')
+    await page.getByPlaceholder('Sua senha').fill('Senha@123')
     await page.getByRole('button', { name: /^entrar$/i }).click()
 
     await page.getByPlaceholder('000 000').fill('000000')
@@ -238,7 +238,7 @@ test.describe('Auth — sessão expirada em aparelho que já teve conta', () => 
     await page.goto('/goals?aba=metas')
     await expect(page).toHaveURL(/\/login$/)
     await page.getByPlaceholder('voce@email.com').fill('ana@test.com')
-    await page.getByPlaceholder('••••••••').fill('Senha@123')
+    await page.getByPlaceholder('Sua senha').fill('Senha@123')
     await page.getByRole('button', { name: /^entrar$/i }).click()
 
     await expect(page).toHaveURL(/\/goals\?aba=metas$/)
@@ -266,7 +266,7 @@ test.describe('Auth — sessão expirada em aparelho que já teve conta', () => 
 
     await page.goto('/login')
     await page.getByPlaceholder('voce@email.com').fill('ana@test.com')
-    await page.getByPlaceholder('••••••••').fill('Senha@123')
+    await page.getByPlaceholder('Sua senha').fill('Senha@123')
     await page.getByRole('button', { name: /^entrar$/i }).click()
 
     await expect(page).toHaveURL(/\/dashboard$/)

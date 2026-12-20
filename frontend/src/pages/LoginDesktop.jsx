@@ -1,46 +1,40 @@
 import { Link } from 'react-router-dom'
-import DesktopAuthHero from '../components/auth/DesktopAuthHero.jsx'
-import AuthFieldDesktop from '../components/auth/AuthFieldDesktop.jsx'
-import ProtoIcon from '../components/layout/ProtoIcon.jsx'
+import NancyMark from '../components/ui/NancyMark.jsx'
+import TomLoginForm, { BackIcon } from '../components/auth/TomLoginForm.jsx'
+import tomGalho from '../assets/tom-galho.webp'
 
-// Entrar no desktop (design "Nancy Desktop", tela 03): painel azul à esquerda, formulário à direita. É só a apresentação — o estado
-// e as regras (validação, envio, 2FA, redirecionamento) continuam no Login, que passa tudo em `ctx`.
+const PILLS = ['Resumo em stories', 'Nancy IA com voz', 'Planilha IA', 'LGPD']
+
+// Entrar no desktop (design "Nancy · Login com o Tom", 1440×900): painel azul à esquerda com o Tom no galho e o balão, formulário
+// à direita numa folha branca de canto arredondado que entra 36px por cima do azul. É só a apresentação — o estado e as regras
+// (validação, envio, 2FA, redirecionamento) continuam no Login, que passa tudo em `ctx`. O Cadastro e as outras telas de acesso
+// seguem com o painel de antes (DesktopAuthHero).
 export default function LoginDesktop({ ctx }) {
-  const { form, fieldErrs, serverErr, notice, loading, splashGone, handleChange, handleSubmit } = ctx
   return (
-    <main className="dauth-split">
-      <DesktopAuthHero variant="form" />
-      <section className="dauth-panel" aria-labelledby="dauth-login-title">
-        <div className="dauth-panel-inner">
-          <Link to="/" className="dauth-back"><ProtoIcon name="back" size={20} />Voltar</Link>
-          <h2 id="dauth-login-title" className="dauth-form-title">Bem-vindo de volta</h2>
-          <p className="dauth-form-sub">Entre para ver como estão suas finanças.</p>
-          {notice && <p className="dauth-notice" role="status">{notice}</p>}
+    <main className="tl-d">
+      <section className="tl-d-hero">
+        <div className="tl-d-brand"><NancyMark size={40} /><span>nancy</span></div>
 
-          {/* o formulário só entra depois da splash (senão o gerenciador de senhas abre por cima do vídeo) */}
-          {splashGone && (
-            <form className="dauth-form" onSubmit={handleSubmit} noValidate>
-              <AuthFieldDesktop
-                id="f-email" name="email" type="email" label="E-mail" placeholder="voce@email.com"
-                autoComplete="email" inputMode="email" value={form.email} onChange={handleChange} error={fieldErrs.email}
-              />
-              <AuthFieldDesktop
-                id="f-pass" name="password" type="password" label="Senha" placeholder="••••••••"
-                autoComplete="current-password" value={form.password} onChange={handleChange} error={fieldErrs.password}
-              />
+        <div className="tl-d-copy">
+          <h1 className="tl-d-headline">Seu dinheiro,<br /><span>saudável.</span></h1>
+          <p className="tl-d-lead">Organize contas, crie metas, veja sua planilha se montar sozinha e converse com uma IA que entende suas finanças.</p>
+          <ul className="tl-d-pills">
+            {PILLS.map(p => <li key={p}>{p}</li>)}
+          </ul>
+        </div>
 
-              <Link to="/forgot-password" className="dauth-forgot">Esqueci a senha</Link>
-              {serverErr && <span className="dauth-error" role="alert">{serverErr}</span>}
+        <div className="tl-d-tom">
+          <img src={tomGalho} width="1400" height="879" alt="Tom, o camaleão do Nancy, acenando em cima de um galho" />
+          <div className="tl-bubble tl-d-bubble">Oi! Que bom<br />te ver de novo.</div>
+        </div>
+      </section>
 
-              <button type="submit" className="dauth-btn-primary dauth-btn--form" disabled={loading}>
-                {loading ? <span className="auth-spinner" /> : 'Entrar'}
-              </button>
-            </form>
-          )}
-
-          <div className="dauth-or"><span>ou</span></div>
-          <button type="button" className="dauth-btn-secondary dauth-btn--form" disabled title="Login com Google — em breve">Continuar com Google</button>
-          <p className="dauth-foot">Não tem conta? <Link to="/register">Criar conta</Link></p>
+      <section className="tl-d-panel" aria-labelledby="tl-d-title">
+        <div className="tl-d-inner">
+          <Link to="/" className="tl-back"><BackIcon />Voltar</Link>
+          <h2 id="tl-d-title" className="tl-title">Bem-vindo de volta</h2>
+          <p className="tl-sub">Entre para ver como estão suas finanças.</p>
+          <TomLoginForm ctx={ctx} withLgpd />
         </div>
       </section>
     </main>
