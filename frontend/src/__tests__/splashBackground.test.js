@@ -7,9 +7,9 @@ const run = () => new Function(themeInit)() // o script roda no <head>, antes de
 beforeEach(() => { html.className = ''; html.removeAttribute('data-theme'); localStorage.clear() })
 afterEach(() => { vi.restoreAllMocks() })
 
-// Achado do André (iPhone, produção): ao abrir o app aparecia uma faixa azul embaixo da abertura preta (≈47px) — o que a abertura
+// Achado do André (iPhone, produção): ao abrir o app aparecia uma faixa azul embaixo da abertura (≈47px) — o que a abertura
 // não cobre mostra o fundo da página, que no celular/tema claro é azul (correção do "puxar a tela").
-describe('abertura — fundo preto enquanto o vídeo está na tela', () => {
+describe('abertura — fundo branco (o do vídeo do camaleão) enquanto o vídeo está na tela', () => {
   it('theme-init.js marca a página como "em abertura" e aplica o tema salvo', () => {
     localStorage.setItem('theme', 'light')
     run()
@@ -29,7 +29,7 @@ describe('abertura — fundo preto enquanto o vídeo está na tela', () => {
     expect(html).toHaveClass('is-splashing')
   })
 
-  it('o CSS da abertura pinta o fundo de preto sobre QUALQUER tema (mais específico que o tema claro)', () => {
-    expect(indexHtml).toMatch(/html\.is-splashing,\s*html\.is-splashing\[data-theme\]\s*\{\s*background:\s*#000\s*!important;?\s*\}/)
+  it('o CSS da abertura pinta o fundo de branco sobre QUALQUER tema (mais específico que o tema claro)', () => {
+    expect(indexHtml).toMatch(/html\.is-splashing,\s*html\.is-splashing\[data-theme\]\s*\{\s*background:\s*#fff\s*!important;?\s*\}/)
   })
 })
