@@ -66,12 +66,15 @@
       /* O que a abertura não cobre mostra o fundo da página: no iPhone sobra uma faixa embaixo (≈47px) e, no tema claro, ela aparecia
          azul/cinza. Enquanto a abertura está na tela o fundo é branco, como o vídeo (a marca sai em main.jsx). */
       html.is-splashing, html.is-splashing[data-theme] { background: #fff !important; }
-      /* "contain": o fundo dos vídeos é branco puro; em janelas de outra proporção (9:16 / 16:9) sobram faixas brancas
-         (invisíveis) em vez de cortar o camaleão e o logo ("cover" cortaria as bordas). */
+      /* Tela deitada (desktop): "cover" preenche a janela inteira. O vídeo do desktop é um plano fechado em que o camaleão
+         entra pela esquerda e fica cortado embaixo e na esquerda do quadro; com "contain" sobravam faixas brancas dos lados
+         e a cauda aparecia fatiada no meio da tela. Com "cover" o corte do vídeo coincide com a borda da janela. Em janela
+         mais larga que 16:9 corta um pouco de cima e de baixo (centralizado: o logo e o olho do camaleão continuam inteiros);
+         em janela mais alta, um pouco dos lados. */
       #app-splash { overflow: hidden; }
       #app-splash video {
         position: absolute; inset: 0; width: 100%; height: 100%;
-        object-fit: contain; display: block;
+        object-fit: cover; object-position: 50% 50%; display: block;
       }
       /* Tela em pé = vídeo vertical, ajustado pela LARGURA: o rabo do camaleão encosta na borda esquerda do vídeo, então
          nunca podem sobrar faixas dos lados (o rabo apareceria cortado no meio da tela: tablet em pé, iPhone com as barras
