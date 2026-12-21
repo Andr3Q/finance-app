@@ -22,7 +22,7 @@ describe('abertura — vídeo escolhido pela orientação da tela', () => {
   it('tela deitada (desktop, tablet horizontal) usa o vídeo horizontal do camaleão', () => {
     montar(false)
     run()
-    expect(src()).toBe('/splash-camaleao-desktop-v2.mp4')
+    expect(src()).toBe('/splash-camaleao-desktop-v3.mp4')
   })
 
   it('sem o elemento de vídeo na página não quebra', () => {

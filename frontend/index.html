@@ -53,7 +53,7 @@
     <script src="/app-config.js"></script>
 
     <!-- Splash de abertura — vídeo do camaleão, 3,9s, fundo branco: /splash-camaleao.mp4 (9:16, 720x1280) com a tela em
-         pé e /splash-camaleao-desktop-v2.mp4 (16:9, 1280x720, 3,9s) deitada; a escolha é feita por /splash-init.js. Os vídeos têm
+         pé e /splash-camaleao-desktop-v3.mp4 (16:9, 1920x1080, 3,0s) deitada; a escolha é feita por /splash-init.js. Os vídeos têm
          trilha de áudio, mas o <video> é "muted". Puro HTML/CSS, sem depender do bundle React (que ainda não carregou
          nesse ponto). Removido por main.jsx depois que o app monta, ao fim do vídeo (SPLASH_MIN_MS). O vídeo termina
          parado no quadro final (fundo branco): a transição de opacidade revela o app a partir do branco. -->
@@ -66,17 +66,12 @@
       /* O que a abertura não cobre mostra o fundo da página: no iPhone sobra uma faixa embaixo (≈47px) e, no tema claro, ela aparecia
          azul/cinza. Enquanto a abertura está na tela o fundo é branco, como o vídeo (a marca sai em main.jsx). */
       html.is-splashing, html.is-splashing[data-theme] { background: #fff !important; }
-      /* Tela deitada (desktop): "cover" preenche a janela inteira, então o camaleão entra pela borda da janela (e não por
-         uma borda de vídeo solta no meio de faixas brancas). Em janela mais larga que 16:9 corta um pouco de cima e de baixo
-         (centralizado); em 16:10 corta ~5% de cada lado. Em janela quase quadrada (4:3, 5:4) cortaria o logo, então ali volta
-         o "contain": o fundo do vídeo é branco puro e as faixas ficam invisíveis. */
+      /* "contain": o fundo dos vídeos é branco puro; em janelas de outra proporção (9:16 / 16:9) sobram faixas brancas
+         (invisíveis) em vez de cortar o camaleão e o logo ("cover" cortaria as bordas). */
       #app-splash { overflow: hidden; }
       #app-splash video {
         position: absolute; inset: 0; width: 100%; height: 100%;
-        object-fit: cover; object-position: 50% 50%; display: block;
-      }
-      @media (max-aspect-ratio: 8 / 5) {
-        #app-splash video { object-fit: contain; }
+        object-fit: contain; display: block;
       }
       /* Tela em pé = vídeo vertical, ajustado pela LARGURA: o rabo do camaleão encosta na borda esquerda do vídeo, então
          nunca podem sobrar faixas dos lados (o rabo apareceria cortado no meio da tela: tablet em pé, iPhone com as barras
