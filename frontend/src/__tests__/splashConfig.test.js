@@ -1,5 +1,6 @@
-// A splash tem a duração do vídeo da orientação da tela (a mesma regra de /splash-init.js). Se esperar mais do que o vídeo
-// dura, o último quadro (Tom + logo no desktop) fica parado antes de a tela aparecer — achado do André na homologação.
+// A splash tem a duração do vídeo da orientação da tela (a mesma regra de /splash-init.js): camaleão em pé (3,86s) e abertura
+// verde deitada (4,1s). Se esperar mais do que o vídeo dura, o último quadro fica parado antes de a tela aparecer — achado do
+// André na homologação (com o vídeo do camaleão de 3,0s no desktop, que saiu).
 async function carregar(portrait) {
   vi.resetModules()
   window.matchMedia = vi.fn().mockImplementation((query) => ({ matches: query === '(orientation: portrait)' ? portrait : false }))
@@ -14,19 +15,18 @@ describe('splash — duração pela orientação da tela', () => {
     expect(SPLASH_MIN_MS).toBe(3900)
   })
 
-  it('deitada (desktop) dura o vídeo horizontal, que tem 3,0s: 3000 ms, sem deixar o último quadro parado', async () => {
+  it('deitada (desktop) dura a abertura verde, que tem 4,1s: 4100 ms (o valor de sempre)', async () => {
     const { SPLASH_MIN_MS } = await carregar(false)
-    expect(SPLASH_MIN_MS).toBe(3000)
-    expect(SPLASH_MIN_MS).toBeLessThan(3900) // antes era 3900 e o último quadro (Tom + logo) ficava ~0,9s parado
+    expect(SPLASH_MIN_MS).toBe(4100)
   })
 
-  it('sem matchMedia vale o maior (comportamento de antes)', async () => {
+  it('sem matchMedia vale o maior, 4100 (comportamento de antes do camaleão)', async () => {
     vi.resetModules()
     const original = window.matchMedia
     window.matchMedia = undefined
     try {
       const { SPLASH_MIN_MS } = await import('../splashConfig.js')
-      expect(SPLASH_MIN_MS).toBe(3900)
+      expect(SPLASH_MIN_MS).toBe(4100)
     } finally { window.matchMedia = original }
   })
 })
