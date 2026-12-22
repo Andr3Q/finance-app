@@ -1,7 +1,8 @@
 import splashInit from '../../public/splash-init.js?raw'
 
-// A abertura tem dois vídeos do camaleão: o vertical (9:16) com a tela em pé e o horizontal (16:9) com a tela deitada.
-// O vídeo errado aparece cortado no meio da tela (foi o achado na homologação: o vertical numa tela larga).
+// A abertura tem dois vídeos: o do camaleão, vertical (9:16), com a tela em pé (celular) e a abertura verde de sempre, horizontal
+// (16:9), com a tela deitada (desktop). O vídeo errado aparece cortado no meio da tela (foi o achado na homologação: o vertical
+// numa tela larga).
 const run = () => new Function(splashInit)() // o script roda no <body>, direto na página
 
 function montar(portrait) {
@@ -19,10 +20,10 @@ describe('abertura — vídeo escolhido pela orientação da tela', () => {
     expect(src()).toBe('/splash-camaleao.mp4')
   })
 
-  it('tela deitada (desktop, tablet horizontal) usa o vídeo horizontal do camaleão', () => {
+  it('tela deitada (desktop, tablet horizontal) usa a abertura verde de sempre', () => {
     montar(false)
     run()
-    expect(src()).toBe('/splash-camaleao-desktop-v3.mp4')
+    expect(src()).toBe('/splash.mp4')
   })
 
   it('sem o elemento de vídeo na página não quebra', () => {
