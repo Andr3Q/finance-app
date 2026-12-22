@@ -52,9 +52,10 @@
     <!-- Executado sincronamente antes do module script para garantir disponibilidade -->
     <script src="/app-config.js"></script>
 
-    <!-- Splash de abertura. Tela em pé (celular): vídeo do camaleão, 3,9s, fundo branco, /splash-camaleao.mp4 (9:16, 720x1280).
-         Tela deitada (desktop, tablet horizontal): a abertura verde de sempre, 4,1s, fundo preto, /splash.mp4 (16:9, 1600x900).
-         A escolha é feita por /splash-init.js. Puro HTML/CSS, sem depender do bundle React (que ainda não carregou nesse
+    <!-- Splash de abertura. Celular (tela em pé e até 900px de largura): vídeo do camaleão, 3,9s, fundo branco,
+         /splash-camaleao.mp4 (9:16, 720x1280). Todo o resto (desktop, tablet horizontal, tela em pé e larga): a abertura verde de
+         sempre, 4,1s, fundo preto, /splash.mp4 (16:9, 1600x900) ou /splash-vertical.mp4 (1080x1920) em pé. A escolha é feita por
+         /splash-init.js. Puro HTML/CSS, sem depender do bundle React (que ainda não carregou nesse
          ponto). Removido por main.jsx depois que o app monta, ao fim do vídeo (SPLASH_MIN_MS). O vídeo do desktop já termina
          em preto e o do celular termina parado no quadro final (fundo branco): em ambos a transição de opacidade revela o
          app sem corte visível. -->
@@ -65,7 +66,7 @@
       }
       #app-splash.splash-hide { opacity: 0; visibility: hidden; pointer-events: none; }
       /* O que a abertura não cobre mostra o fundo da página: no iPhone sobra uma faixa embaixo (≈47px) e, no tema claro, ela aparecia
-         azul/cinza. Enquanto a abertura está na tela o fundo é da cor do vídeo (preto no desktop, branco no celular em pé; a
+         azul/cinza. Enquanto a abertura está na tela o fundo é da cor do vídeo (preto na abertura verde, branco no camaleão do celular; a
          marca sai em main.jsx). */
       html.is-splashing, html.is-splashing[data-theme] { background: #000 !important; }
       #app-splash { overflow: hidden; }
@@ -73,11 +74,11 @@
         position: absolute; inset: 0; width: 100%; height: 100%;
         object-fit: cover; display: block;
       }
-      /* Tela em pé = vídeo do camaleão (fundo branco puro), ajustado pela LARGURA: o rabo do camaleão encosta na borda esquerda
+      /* Celular (em pé e até 900px) = vídeo do camaleão (fundo branco puro), ajustado pela LARGURA: o rabo do camaleão encosta na borda esquerda
          do vídeo, então nunca podem sobrar faixas dos lados (o rabo apareceria cortado no meio da tela: tablet em pé, iPhone
          com as barras do Safari). Mais baixa que 9:16 sobra branco em cima e embaixo; mais larga, corta um pouco de cima e de
-         baixo (só fundo branco). A mesma condição de /splash-init.js. */
-      @media (orientation: portrait) {
+         baixo (só fundo branco). A mesma condição de /splash-init.js e de splashConfig.js. */
+      @media (orientation: portrait) and (max-width: 900px) {
         #app-splash { background: #fff; }
         html.is-splashing, html.is-splashing[data-theme] { background: #fff !important; }
         #app-splash video {

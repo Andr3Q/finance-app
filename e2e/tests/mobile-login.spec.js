@@ -26,7 +26,7 @@ test('folha branca a partir de 404px, campos de 50px, Entrar de 52px, Tom e balÃ
   await expect(page.getByRole('heading', { level: 1, name: 'Bem-vindo de volta' })).toHaveCSS('font-size', '28px')
   const tom = page.getByRole('img', { name: /Tom, o camaleÃ£o do Nancy/ })
   await expect(tom).toBeVisible()
-  expect(await tom.evaluate(i => i.complete && i.naturalWidth)).toBe(1400)
+  await expect.poll(() => tom.evaluate(i => i.complete && i.naturalWidth)).toBe(1400) // a imagem pode chegar depois da abertura
   expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([390, 844])
 })
 

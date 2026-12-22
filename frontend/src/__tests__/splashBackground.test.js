@@ -9,7 +9,7 @@ afterEach(() => { vi.restoreAllMocks() })
 
 // Achado do André (iPhone, produção): ao abrir o app aparecia uma faixa azul embaixo da abertura (≈47px) — o que a abertura
 // não cobre mostra o fundo da página, que no celular/tema claro é azul (correção do "puxar a tela").
-describe('abertura — fundo da cor do vídeo enquanto ele está na tela (preto no desktop, branco no celular em pé)', () => {
+describe('abertura — fundo da cor do vídeo enquanto ele está na tela (preto na abertura verde, branco no camaleão do celular)', () => {
   it('theme-init.js marca a página como "em abertura" e aplica o tema salvo', () => {
     localStorage.setItem('theme', 'light')
     run()
@@ -30,7 +30,7 @@ describe('abertura — fundo da cor do vídeo enquanto ele está na tela (preto 
   })
 
   const fundoDaPagina = (bloco) => bloco.match(/html\.is-splashing,\s*html\.is-splashing\[data-theme\]\s*\{\s*background:\s*(#[0-9a-f]{3,6})\s*!important;?\s*\}/i)?.[1]
-  const retrato = indexHtml.match(/@media \(orientation: portrait\) \{[\s\S]*?\n      \}\n/)?.[0] ?? ''
+  const retrato = indexHtml.match(/@media \(orientation: portrait\) and \(max-width: 900px\) \{[\s\S]*?\n      \}\n/)?.[0] ?? ''
   const semRetrato = indexHtml.replace(retrato, '')
 
   it('o CSS da abertura pinta o fundo de preto (abertura verde do desktop) sobre QUALQUER tema (mais específico que o tema claro)', () => {
@@ -38,7 +38,7 @@ describe('abertura — fundo da cor do vídeo enquanto ele está na tela (preto 
     expect(fundoDaPagina(semRetrato)).toBe('#000')
   })
 
-  it('com a tela em pé (vídeo do camaleão, fundo branco) o fundo da página e da abertura é branco', () => {
+  it('no celular (em pé e até 900px, vídeo do camaleão, fundo branco) o fundo da página e da abertura é branco', () => {
     expect(fundoDaPagina(retrato)).toBe('#fff')
     expect(retrato).toMatch(/#app-splash\s*\{\s*background:\s*#fff;?\s*\}/)
   })

@@ -64,4 +64,14 @@ test.describe('desktop (tela deitada)', () => {
     await expect(page.locator('#app-splash')).toHaveCount(0, { timeout: 20000 })
     await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains('is-splashing'))).toBe(false)
   })
+
+  // Mais larga que 900px mas em pé (monitor girado, iPad Pro em pé): não é celular, abre como antes do camaleão.
+  test('em pé e larga (1000×1200) abre com a abertura verde vertical e o fundo preto', async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 1200 })
+    await page.addInitScript(() => localStorage.setItem('theme', 'light'))
+    await page.route('**/api/**', r => r.fulfill(json([])))
+    await page.goto('/')
+    expect(await estado(page)).toMatchObject({ marca: true, fundo: 'rgb(0, 0, 0)', abertura: true })
+    expect(await video(page)).toBe('/splash-vertical.mp4')
+  })
 })
