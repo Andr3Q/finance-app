@@ -146,6 +146,6 @@ test('quem salvou o tema claro vê o título das telas de auth em branco sobre o
   await page.addInitScript(() => localStorage.setItem('theme', 'light'))
   await page.goto('/login')
   await expect(page.getByRole('heading', { name: 'Bem-vindo de volta' })).toBeVisible()
-  const color = await page.evaluate(() => getComputedStyle(document.querySelector('.auth-hero .auth-title')).color)
+  const color = await page.evaluate(() => getComputedStyle(document.querySelector('.tl-m-title')).color)
   expect(color).toBe('rgb(255, 255, 255)')
 })

@@ -119,11 +119,11 @@ test.describe('Entrar desktop — o formulário funciona', () => {
 })
 
 test.describe('Entrar desktop — outros tamanhos', () => {
-  test('no celular continua o Entrar do celular', async ({ page }) => {
+  test('no celular o Entrar é o novo, com o Tom (mobile-login.spec.js)', async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 852 })
     await page.goto('/login')
     await expect(page.locator('#app-splash')).toHaveCount(0, { timeout: 20000 })
-    await expect(page.locator('.lw-page')).toBeVisible()
-    await expect(page.locator('.dauth-split')).toHaveCount(0)
+    await expect(page.locator('.tl-m')).toBeVisible()
+    await expect(page.locator('.dauth-split, .lw-page')).toHaveCount(0)
   })
 })

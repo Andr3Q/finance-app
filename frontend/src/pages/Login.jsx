@@ -8,6 +8,7 @@ import { peekReturnTo, clearReturnTo } from '../utils/returnTo.js'
 import { useSplashGone } from '../hooks/useSplashGone.js'
 import { useIsDesktop } from '../hooks/useIsDesktop.js'
 import LoginDesktop from './LoginDesktop.jsx'
+import LoginMobile from './LoginMobile.jsx'
 import RegisterDesktop from './RegisterDesktop.jsx'
 
 const IconChevronLeft = () => (
@@ -261,88 +262,10 @@ export default function Login({ isRegister = false }) {
     return <RegisterDesktop ctx={{ form, fieldErrs, serverErr, loading, splashGone, termsOk, handleChange, handleTerms, handleSubmit }} />
   }
 
-  // Telas 03 (Entrar) e 04 (Criar conta) do Nancy 2 — mesmo invólucro de
-  // página da Landing (lw-page). Navegação entre as duas é por rota
-  // (/login <-> /register), não mais abas no mesmo formulário.
+  // Celular: o Entrar é o do design "Nancy · Login com o Tom" (LoginMobile); o Criar conta (tela 04 do Nancy 2) segue abaixo, no
+  // mesmo invólucro de página da Landing (lw-page). Navegação entre as duas é por rota (/login <-> /register), não mais abas.
   if (mode === 'login') {
-    return (
-      <div className="lw-page">
-        <div className="auth-card">
-          <div className="auth-hero">
-            <Link to="/" className="auth-back" aria-label="Voltar">
-              <IconChevronLeft />
-            </Link>
-            <h1 className="auth-title">Bem-vindo de volta</h1>
-            <p className="auth-subtitle">Entre para ver como estão suas finanças.</p>
-            {notice && <p className="auth-notice" role="status">{notice}</p>}
-          </div>
-
-          <div className="auth-sheet">
-            {splashGone && <form onSubmit={handleSubmit} noValidate>
-              <div className="auth-field">
-                <label className="auth-label" htmlFor="f-email">E-mail</label>
-                <input
-                  id="f-email" name="email" type="email"
-                  placeholder="voce@email.com"
-                  autoComplete="email" inputMode="email"
-                  value={form.email}
-                  onChange={handleChange}
-                  className={`auth-input${fieldErrs.email ? ' err' : ''}`}
-                />
-                {fieldErrs.email && <div className="auth-field-err"><ErrIcon /> {fieldErrs.email}</div>}
-              </div>
-
-              <div className="auth-field">
-                <label className="auth-label" htmlFor="f-pass">Senha</label>
-                <div className="auth-pass-wrap">
-                  <input
-                    id="f-pass" name="password"
-                    type={showPass ? 'text' : 'password'}
-                    placeholder="••••••••"
-                    autoComplete="current-password"
-                    value={form.password}
-                    onChange={handleChange}
-                    className={`auth-input${fieldErrs.password ? ' err' : ''}`}
-                  />
-                  <button
-                    type="button"
-                    className="auth-eye"
-                    onClick={() => setShowPass(v => !v)}
-                    aria-label={showPass ? 'Ocultar senha' : 'Mostrar senha'}
-                  >
-                    {showPass ? <EyeOffIcon /> : <EyeIcon />}
-                  </button>
-                </div>
-                {fieldErrs.password && <div className="auth-field-err"><ErrIcon /> {fieldErrs.password}</div>}
-              </div>
-
-              <div className="auth-forgot-row">
-                <Link to="/forgot-password" className="auth-link-sm">Esqueci a senha</Link>
-              </div>
-
-              {serverErr && <div className="auth-server-err"><ErrIcon />{serverErr}</div>}
-
-              <button type="submit" className="auth-btn-primary" disabled={loading}>
-                {loading ? <div className="auth-spinner" /> : <span>Entrar</span>}
-              </button>
-            </form>}
-
-            <div className="auth-divider"><span>ou</span></div>
-
-            <button
-              type="button"
-              className="auth-btn-google"
-              disabled
-              title="Login com Google — em breve"
-            >
-              Continuar com Google
-            </button>
-
-            <p className="auth-foot">Não tem conta? <Link to="/register">Criar conta</Link></p>
-          </div>
-        </div>
-      </div>
-    )
+    return <LoginMobile ctx={{ form, fieldErrs, serverErr, notice, loading, splashGone, handleChange, handleSubmit }} />
   }
 
   // Tela 04 (Criar conta)
