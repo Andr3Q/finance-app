@@ -126,11 +126,12 @@ describe('Entrar no desktop (design "Nancy Desktop", tela 03)', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Bem-vindo de volta' })).toBeInTheDocument()
   })
 
-  it('no celular continua o Entrar do celular', () => {
+  it('no celular o Entrar é o novo, com o Tom (LoginMobile.test.jsx)', () => {
     setDesktop(false)
     const { container } = setup()
-    expect(container.querySelector('.lw-page')).toBeInTheDocument()
+    expect(container.querySelector('.tl-m')).toBeInTheDocument()
     expect(container.querySelector('.dauth-split')).not.toBeInTheDocument()
+    expect(container.querySelector('.lw-page')).not.toBeInTheDocument()
   })
 
   it('o Entrar não troca de layout para Criar conta: cada rota tem o seu (RegisterDesktop.test.jsx)', () => {
