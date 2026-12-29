@@ -10,7 +10,7 @@
 const express        = require('express')
 const prisma         = require('../lib/prisma')
 const authMiddleware = require('../middleware/auth')
-const { dashboardLimiter } = require('../middleware/rateLimiter')
+const { dashboardLimiter, dashboardWriteLimiter } = require('../middleware/rateLimiter')
 const { SHEET_PLANS } = require('../utils/constants')
 const { nowBrasilia } = require('../utils/helpers')
 const { reportError } = require('../lib/sentry')
@@ -56,7 +56,7 @@ router.get('/', dashboardLimiter, requireSheetPlan, async (req, res) => {
   }
 })
 
-router.get('/export', dashboardLimiter, requireSheetPlan, async (req, res) => {
+router.get('/export', dashboardWriteLimiter, requireSheetPlan, async (req, res) => {
   try {
     const out = await loadSheet(req.userId)
     if (!out) return res.status(404).json({ error: 'Usuário não encontrado.' })

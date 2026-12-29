@@ -38,6 +38,16 @@ router.post('/', clientLogLimiter, (req, res) => {
     .filter((e) => e && typeof e === 'object' && ERROR_TYPES.has(e.t))
     .map((e) => ({ t: e.t, m: txt(e.m, 160), u: caminho(e.u) }))
 
+  // O que o "carregando" esperava (vem de frontend/src/services/api.js): pedidos pendentes e últimos resultados. Só rota e status.
+  const rota = (v) => { const t = caminho(v); return t ? t.slice(0, 60) : undefined }
+  const lista = (v) => (Array.isArray(v) ? v.slice(0, 6) : []).filter((x) => x && typeof x === 'object')
+  const net = b.net && typeof b.net === 'object' && !Array.isArray(b.net)
+    ? {
+      pending: lista(b.net.pending).map((x) => ({ p: rota(x.p), ms: int(x.ms, 0, 3600000) })),
+      last: lista(b.net.last).map((x) => ({ p: rota(x.p), s: int(x.s, 0, 999), ms: int(x.ms, 0, 3600000) })),
+    }
+    : undefined
+
   logger.warn({
     msg: 'client_boot_failure',
     kind: b.kind,
@@ -52,6 +62,8 @@ router.post('/', clientLogLimiter, (req, res) => {
     auto: typeof b.auto === 'boolean' ? b.auto : undefined,
     build: txt(b.build, 60),
     elapsedMs: int(b.ms, 0, 3600000),
+    loader: txt(b.loader, 60),
+    net,
     errors,
     reqId: req.id,
   })

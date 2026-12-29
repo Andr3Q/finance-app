@@ -40,6 +40,22 @@ const CREDENTIAL_CHECK_ROUTES = [
   '/auth/downgrade',
 ]
 
+// Registro leve do que a rede está fazendo, só para o vigia de abertura (public/boot-guard.js): quando o "carregando" trava, o aviso
+// ao servidor diz QUAIS pedidos estavam pendentes e como os últimos terminaram (rota e status; nunca query, corpo ou dado da pessoa).
+const net = (typeof window !== 'undefined') ? (window.__nancyNet = window.__nancyNet || { pending: {}, last: [] }) : null
+let netSeq = 0
+const netPath = (url) => String(url || '').split('?')[0].slice(0, 60)
+api.interceptors.request.use(config => {
+  if (net) { config.__netId = ++netSeq; net.pending[config.__netId] = { p: netPath(config.url), t: Date.now() } }
+  return config
+})
+function netEnd(config, status) {
+  if (!net || !config || !config.__netId) return
+  const it = net.pending[config.__netId]
+  delete net.pending[config.__netId]
+  net.last.push({ p: it ? it.p : netPath(config.url), s: status || 0, ms: it ? Date.now() - it.t : 0 })
+  if (net.last.length > 6) net.last.shift()
+}
 // Interceptor de resposta:
 // Se o backend retornar 401 ou 403 (cookie expirado),
 // limpa os dados locais e redireciona para o login
@@ -56,6 +72,13 @@ api.interceptors.response.use(
     }
     return Promise.reject(error)
   }
+)
+
+// Registra o resultado para o vigia de abertura. Fica DEPOIS do interceptor acima de propósito: ele continua sendo o primeiro da
+// lista (os testes e a regra de 401/403 dependem disso) e este só anota o fim do pedido, sem mudar o que chega a quem chamou.
+api.interceptors.response.use(
+  response => { netEnd(response.config, response.status); return response },
+  error => { netEnd(error.config, error.response && error.response.status); return Promise.reject(error) }
 )
 
 // ── Funções de autenticação ─────────────────────────────

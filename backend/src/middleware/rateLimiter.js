@@ -79,8 +79,24 @@ const resetPasswordLimiter = rateLimit({
   message:  { error: 'Muitas tentativas de redefinição de senha. Tente novamente em 15 minutos.' },
 })
 
-// Dashboard / rotas pesadas: 30 req / min por usuário autenticado
+// Leituras do Início e das telas pesadas (resumo, painel, recap, stories, dica, lista, planilha, analisador): 120 req / min por
+// usuário autenticado.
+// Era 30, mas abrir o Início já usa de 6 a 8 desses pedidos e todos dividem o MESMO balde: poucas aberturas seguidas (recarregar a
+// página, "Tentar de novo") esgotavam o minuto e o app ficava no "carregando" até o minuto virar (casos reais de 20 e 26/12, medidos
+// no log do Cloud Run). 120 cobre ~15 aberturas por minuto e continua barrando loop de script.
+// ATENÇÃO: o apiLimiter (200 pedidos / 15 min, por IP, antes do login) segue valendo por cima e ainda pode barrar quem abre o app
+// muitas vezes seguidas na mesma rede; este ajuste alivia a rajada curta, não elimina o limite.
 const dashboardLimiter = rateLimit({
+  ...opts,
+  windowMs:     60 * 1000,
+  max:          120,
+  message:      { error: 'Muitas requisições. Aguarde um momento.' },
+})
+
+// Gravações e exportações do Início (criar, editar e excluir lançamento, lançamento automático, importar CSV, exportar a planilha):
+// 30 req / min por usuário, o teto de sempre dessas rotas. Têm balde PRÓPRIO, separado das leituras acima, para que o aumento das
+// leituras não afrouxe rota mais pesada e para que uma rajada de leituras não impeça de salvar um lançamento.
+const dashboardWriteLimiter = rateLimit({
   ...opts,
   windowMs:     60 * 1000,
   max:          30,
@@ -207,6 +223,7 @@ module.exports = {
   forgotPasswordLimiter,
   resetPasswordLimiter,
   dashboardLimiter,
+  dashboardWriteLimiter,
   goalsLimiter,
   staticLimiter,
   gateLimiter,
