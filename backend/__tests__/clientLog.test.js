@@ -76,6 +76,39 @@ describe('POST /api/client-log', () => {
     expect(Object.keys(reg)).not.toContain('senha')
   })
 
+  test('"carregando" travado: grava o texto do carregando e o que a rede esperava (só rota e status, com limites)', async () => {
+    const net = {
+      pending: [{ p: '/transactions/summary?month=12&email=a@b.com', ms: 41000 }],
+      last: [{ p: '/auth/me', s: 200, ms: 180 }, { p: '/transactions/dashboard', s: 429, ms: 90 }],
+    }
+    await request(app).post(URL).send(valido({ kind: 'loader-stuck', loader: 'Carregando suas finanças…', net }))
+    const reg = warn.mock.calls[0][0]
+    expect(reg.loader).toBe('Carregando suas finanças…')
+    expect(reg.net).toEqual({
+      pending: [{ p: '/transactions/summary', ms: 41000 }], // a query (que poderia ter dado pessoal) é cortada
+      last: [{ p: '/auth/me', s: 200, ms: 180 }, { p: '/transactions/dashboard', s: 429, ms: 90 }],
+    })
+    expect(JSON.stringify(reg)).not.toMatch(/a@b\.com|month=12/)
+  })
+
+  test('"net" mal formado ou enorme não derruba: no máximo 6 itens por lista, textos cortados, lixo ignorado', async () => {
+    const lixo = Array.from({ length: 20 }, (_, i) => ({ p: '/x' + i + 'y'.repeat(200), s: 99999, ms: -5 }))
+    await request(app).post(URL).send(valido({ loader: 'z'.repeat(500), net: { pending: lixo, last: [...lixo, null, 'texto', 7] } }))
+    const reg = warn.mock.calls[0][0]
+    expect(reg.loader).toHaveLength(60)
+    expect(reg.net.pending).toHaveLength(6)
+    expect(reg.net.last).toHaveLength(6)
+    expect(reg.net.pending[0].p.length).toBeLessThanOrEqual(60)
+    expect(reg.net.last[0].s).toBe(999)
+    expect(reg.net.last[0].ms).toBe(0)
+    for (const net of ['texto', 5, [1, 2], null]) {
+      warn.mockClear()
+      const r = await request(app).post(URL).send(valido({ net }))
+      expect(r.status).toBe(204)
+      expect(warn.mock.calls[0][0].net).toBeUndefined()
+    }
+  })
+
   test('números absurdos ou de tipo errado não derrubam nem entram no log', async () => {
     const res = await request(app).post(URL).send(valido({ vw: 'grande', vh: null, ms: -50, online: 'sim', hasAccount: 1 }))
     expect(res.status).toBe(204)

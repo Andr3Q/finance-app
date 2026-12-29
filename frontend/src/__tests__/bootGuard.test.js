@@ -147,6 +147,133 @@ describe('vigia de abertura — abertura presa e carregando para sempre', () => 
   })
 })
 
+describe('vigia de abertura — carregando que demora (loader-stuck)', () => {
+  const RETRY = '#nancy-boot-retry'
+  const travado = () => {
+    document.body.insertAdjacentHTML('afterbegin', '<div class="app-loader"><span>Carregando suas finanças…</span></div>')
+    carrega({ loader: 1000 }); avanca(1400)
+  }
+  afterEach(() => { delete window.__nancyNet })
+
+  it('a mensagem fala do servidor demorando (não de "arquivos que não carregaram")', () => {
+    travado()
+    const t = document.querySelector(GUARD).textContent
+    expect(t).toContain('demorando para receber a resposta do servidor')
+    expect(t).not.toContain('Alguns arquivos do app não carregaram')
+  })
+
+  it('o aviso diz o texto do carregando e o que a rede esperava (só rota e status)', () => {
+    window.__nancyNet = {
+      pending: { 3: { p: '/transactions/summary', t: Date.now() - 4000 } },
+      last: [{ p: '/auth/me', s: 200, ms: 150 }, { p: '/transactions/dashboard', s: 429, ms: 80 }],
+    }
+    travado()
+    const p = payload()
+    expect(p.loader).toBe('Carregando suas finanças…')
+    expect(p.net.pending).toEqual([{ p: '/transactions/summary', ms: expect.any(Number) }])
+    expect(p.net.pending[0].ms).toBeGreaterThanOrEqual(4000)
+    expect(p.net.last).toEqual([{ p: '/auth/me', s: 200, ms: 150 }, { p: '/transactions/dashboard', s: 429, ms: 80 }])
+  })
+
+  it('sem registro de rede e sem carregando, o aviso não ganha os campos novos', () => {
+    carrega(); avanca(1400)
+    const p = payload()
+    expect(p.loader).toBeUndefined()
+    expect(p.net).toBeUndefined()
+  })
+
+  it('"Tentar de novo" recarrega sem limpar a cópia do app (o app já abriu) e NÃO recarrega de novo em seguida', () => {
+    const apaga = vi.fn(() => Promise.resolve(true))
+    window.caches = { keys: () => Promise.resolve(['a']), delete: apaga }
+    travado()
+    document.querySelector(RETRY).click()
+    expect(reloads).toBe(1)
+    expect(apaga).not.toHaveBeenCalled()
+    // ainda travado: o aviso volta, mas o botão dentro dos 30 s só fecha o aviso e dá mais um tempo
+    avanca(1400)
+    expect(document.querySelector(GUARD)).not.toBeNull()
+    document.querySelector(RETRY).click()
+    document.querySelector(RETRY) // (o aviso fecha)
+    expect(reloads).toBe(1)
+    expect(document.querySelector(GUARD)).toBeNull()
+    delete window.caches
+  })
+
+  it('passados 30 s da última recarga, "Tentar de novo" recarrega outra vez', () => {
+    travado()
+    document.querySelector(RETRY).click()
+    expect(reloads).toBe(1)
+    avanca(31000)
+    document.querySelector(RETRY).click()
+    expect(reloads).toBe(2)
+  })
+
+  it('em tela vazia o botão continua limpando a cópia do app (comportamento de antes)', () => {
+    const apaga = vi.fn(() => Promise.resolve(true))
+    window.caches = { keys: () => Promise.resolve(['a']), delete: apaga }
+    sessionStorage.setItem('nancy:boot-heal', '1')
+    carrega(); avanca(1400)
+    document.querySelector(RETRY).click()
+    expect(sessionStorage.getItem('nancy:boot-heal')).toBe('2')
+    delete window.caches
+  })
+})
+
+describe('vigia de abertura — espera recomeça quando o app está bem', () => {
+  const conteudo = () => { document.elementFromPoint = vi.fn(() => document.createElement('div')) }
+
+  it('app aberto e em uso por muito tempo, depois um "carregando" normal de 1 tick: NÃO mostra o aviso nem avisa o servidor', () => {
+    conteudo()
+    carrega({ loader: 2000 })
+    avanca(30000) // usando o app: tempo de sobra para passar do limite do "carregando"
+    document.body.insertAdjacentHTML('afterbegin', '<div class="app-loader"></div>') // trocou de tela e a lista recarrega
+    avanca(300)
+    expect(document.querySelector(GUARD)).toBeNull()
+    expect(beacon).not.toHaveBeenCalled()
+    document.querySelector('.app-loader').remove() // carregou
+    avanca(1000)
+    expect(document.querySelector(GUARD)).toBeNull()
+    expect(beacon).not.toHaveBeenCalled()
+  })
+
+  it('o "carregando" que de fato trava depois disso ainda é avisado (o aviso falso não gasta o único aviso do tipo)', () => {
+    conteudo()
+    carrega({ loader: 2000 })
+    avanca(30000)
+    document.body.insertAdjacentHTML('afterbegin', '<div class="app-loader"></div>')
+    avanca(1500)
+    expect(document.querySelector(GUARD)).toBeNull() // ainda dentro do prazo
+    avanca(1000)
+    expect(document.querySelector(GUARD)).not.toBeNull()
+    expect(payload()).toMatchObject({ kind: 'loader-stuck' })
+  })
+
+  it('dois carregamentos curtos separados por tela boa não se somam', () => {
+    conteudo()
+    carrega({ loader: 2000 })
+    for (let i = 0; i < 5; i++) {
+      document.body.insertAdjacentHTML('afterbegin', '<div class="app-loader"></div>')
+      avanca(1200) // 5 x 1,2 s = 6 s no total, mas nunca 2 s seguidos
+      document.querySelector('.app-loader').remove()
+      avanca(300)
+    }
+    expect(document.querySelector(GUARD)).toBeNull()
+    expect(beacon).not.toHaveBeenCalled()
+  })
+
+  it('a abertura (vídeo) que passa para o "carregando" não soma os dois tempos: o "carregando" conta desde que apareceu', () => {
+    carrega({ blank: 3000, loader: 2000 })
+    document.body.insertAdjacentHTML('afterbegin', '<div id="app-splash"></div>')
+    avanca(2500) // abertura ainda dentro do prazo (3 s)
+    document.getElementById('app-splash').remove()
+    document.body.insertAdjacentHTML('afterbegin', '<div class="app-loader"></div>')
+    avanca(1000) // se somasse (3,5 s) já estouraria os 2 s do "carregando"
+    expect(document.querySelector(GUARD)).toBeNull()
+    avanca(1500)
+    expect(document.querySelector(GUARD)).not.toBeNull()
+  })
+})
+
 describe('vigia de abertura — erros anotados', () => {
   it('arquivo que não carregou entra no aviso (só o caminho, sem query) e muda a dica', () => {
     sessionStorage.setItem('nancy:boot-heal', '1') // a recarga automática (testada acima) já foi usada: aqui interessa a mensagem

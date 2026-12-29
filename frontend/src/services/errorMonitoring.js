@@ -63,7 +63,7 @@ export const IGNORAR_ERROS = [
   'Load failed',
   'NetworkError when attempting to fetch resource',
   'Network Error',
-  // Registro/atualização do Service Worker (public/pwa-init.js não trata a falha): com rede oscilando ou a página navegando, o Safari
+  // Registro/atualização do Service Worker (o public/pwa-init.js de hoje já trata a falha; abas e builds antigos ainda mandam): com rede oscilando ou a página navegando, o Safari
   // ("Script …/sw.js load failed") e o Chrome ("Failed to register/update a ServiceWorker…") rejeitam a promessa. O app segue normal
   // e tenta de novo na próxima abertura; seria só ruído gastando a cota.
   /\/sw\.js load failed/i,

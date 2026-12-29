@@ -26,8 +26,10 @@
   var incident = ''
   var overlay = null
   var reported = {}
+  var visto = null // último tipo de problema visto (para recomeçar a espera quando muda ou some)
   var curando = false // limpando a cópia e recarregando: não mostrar mensagem nem avisar de novo nesse meio tempo
   var HEAL_KEY = 'nancy:boot-heal'
+  var RETRY_KEY = 'nancy:boot-retry-at' // quando o "Tentar de novo" do carregando recarregou a página pela última vez
 
   function short(v, n) { v = String(v == null ? '' : v); return v.length > n ? v.slice(0, n) : v }
   function pathOf(u) { try { return new URL(u, location.href).pathname } catch (e) { return '' } }
@@ -87,6 +89,22 @@
     return null
   }
 
+  // O que o "carregando" estava esperando: o texto dele e os pedidos à API (feito por services/api.js em window.__nancyNet):
+  // quais estavam pendentes e como terminaram os últimos (só rota e status, sem query nem dado da pessoa).
+  function loaderLabel() {
+    try { var l = document.querySelector('.app-loader'); return l ? short((l.textContent || '').replace(/\s+/g, ' ').trim(), 60) : '' } catch (e) { return '' }
+  }
+  function netSnapshot() {
+    try {
+      var n = window.__nancyNet
+      if (!n) return null
+      var now = Date.now(), pend = [], k
+      for (k in n.pending) { if (pend.length < 6) pend.push({ p: short(n.pending[k].p, 60), ms: now - n.pending[k].t }) }
+      var last = (n.last || []).slice(-6).map(function (x) { return { p: short(x.p, 60), s: x.s, ms: x.ms } })
+      return { pending: pend, last: last }
+    } catch (e) { return null }
+  }
+
   // 3. Aviso ao servidor.
   function report(kind, extra) {
     try {
@@ -97,12 +115,16 @@
       var main = document.querySelector('script[type="module"][src*="/assets/"]')
       var hasAccount = false
       try { hasAccount = localStorage.getItem('nancy_has_account') === '1' } catch (e) {}
-      var body = JSON.stringify({
+      var dados = {
         kind: kind, id: incident, path: location.pathname, vw: window.innerWidth, vh: window.innerHeight,
         online: navigator.onLine, theme: document.documentElement.getAttribute('data-theme') || '', hasAccount: hasAccount,
         sw: !!(navigator.serviceWorker && navigator.serviceWorker.controller), auto: !!(extra && extra.auto),
         build: main ? pathOf(main.src).split('/').pop() : '', ms: Date.now() - started, errors: errors,
-      })
+      }
+      var label = loaderLabel(), snap = netSnapshot()
+      if (label) dados.loader = label
+      if (snap) dados.net = snap
+      var body = JSON.stringify(dados)
       var ok = false
       try { ok = navigator.sendBeacon && navigator.sendBeacon('/api/client-log', new Blob([body], { type: 'application/json' })) } catch (e) {}
       if (!ok && window.fetch) fetch('/api/client-log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true, credentials: 'omit' }).catch(function () {})
@@ -141,7 +163,9 @@
     for (var i = 0; i < errors.length; i++) if (errors[i].t === 'res') temArquivo = true
     var motivo = kind === 'blank' && !temArquivo
       ? 'A página abriu, mas o conteúdo não apareceu. Isso costuma acontecer quando um bloqueador de anúncios ou outra extensão do navegador esconde partes do site. Desative-o para este site e tente de novo.'
-      : 'Alguns arquivos do app não carregaram (internet instável ou uma cópia antiga guardada no navegador). Toque em “Tentar de novo”.'
+      : kind === 'loader-stuck'
+        ? 'O Nancy abriu, mas está demorando para receber a resposta do servidor. Aguarde alguns segundos; se continuar assim, toque em “Tentar de novo”.'
+        : 'Alguns arquivos do app não carregaram (internet instável ou uma cópia antiga guardada no navegador). Toque em “Tentar de novo”.'
 
     overlay = el('div', 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#0b1020;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;')
     overlay.id = 'nancy-boot-guard'
@@ -152,7 +176,19 @@
     var btn = 'display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:14px 16px;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer;'
     var b1 = el('button', btn + 'border:0;background:#1C48FF;color:#fff;', 'Tentar de novo')
     b1.type = 'button'; b1.id = 'nancy-boot-retry'
-    b1.onclick = function () { var n = Number(store(true, HEAL_KEY) || 0); store(false, HEAL_KEY, String(n + 1)); heal(n >= 1) }
+    b1.onclick = function () {
+      if (kind === 'loader-stuck') {
+        // O app já abriu (só a resposta do servidor demora): não há cópia ruim para limpar. Recarregar em rajada (vários toques,
+        // F5) só gasta mais do limite de pedidos e piora a espera. Depois de uma recarga, nos 30 s seguintes o botão só fecha
+        // o aviso e dá mais um tempo de espera.
+        var t = Number(store(true, RETRY_KEY) || 0)
+        if (Date.now() - t < 30000) { remove(); visibleMs = 0; return }
+        store(false, RETRY_KEY, String(Date.now()))
+        try { location.reload() } catch (e) {}
+        return
+      }
+      var n = Number(store(true, HEAL_KEY) || 0); store(false, HEAL_KEY, String(n + 1)); heal(n >= 1)
+    }
     var b2 = el('button', btn + 'border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;', 'Continuar esperando')
     b2.type = 'button'; b2.id = 'nancy-boot-wait'
     b2.onclick = function () { remove(); visibleMs = 0 } // dá mais um tempo antes de avisar de novo
@@ -189,7 +225,12 @@
         return
       }
       var kind = diagnostico()
-      if (!kind) return
+      // A espera só vale para UM problema contínuo: com o app bem (nenhum diagnóstico) ou quando o problema muda (abertura → carregando),
+      // o relógio recomeça. Sem isto, quem usava o app por mais de 22 s e voltava a uma tela que carrega (cache de 30 s vencido) via
+      // "Não conseguimos abrir o Nancy" na hora, e o aviso falso gastava o único aviso permitido por tipo.
+      if (!kind) { visibleMs = 0; visto = null; return }
+      if (visto && kind !== visto) visibleMs = 0
+      visto = kind
       if (visibleMs < (kind === 'loader-stuck' ? T_LOADER : T_BLANK)) return
       if (autoCura(kind)) return
       report(kind)

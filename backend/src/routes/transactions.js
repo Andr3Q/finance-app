@@ -15,7 +15,7 @@ const prisma         = require('../lib/prisma')
 const authMiddleware = require('../middleware/auth')
 const multer         = require('multer')
 const { sendPushToUser } = require('../services/pushService')
-const { dashboardLimiter } = require('../middleware/rateLimiter')
+const { dashboardLimiter, dashboardWriteLimiter } = require('../middleware/rateLimiter')
 
 const { UUID_REGEX, MAX_AMOUNT, CATEGORY_LABELS, VALID_CATEGORIES, TRANSACTION_PLAN_LIMITS } = require('../utils/constants')
 const { nowBrasilia, partsBrasilia, parseDateInput, computeFixedCostsStatus } = require('../utils/helpers')
@@ -368,7 +368,7 @@ router.get('/', dashboardLimiter, async (req, res) => {
 // ── POST /transactions ──────────────────────────────────
 // Registra uma nova transação (gasto ou entrada de dinheiro)
 // Body esperado: { description, amount, type, category }
-router.post('/', dashboardLimiter, async (req, res) => {
+router.post('/', dashboardWriteLimiter, async (req, res) => {
   try {
     const { description, amount, type, category } = req.body
     const parsedAmount = parseFloat(amount)
@@ -527,7 +527,7 @@ router.post('/', dashboardLimiter, async (req, res) => {
 })
 
 // ── PUT /transactions/:id ───────────────────────────────
-router.put('/:id', dashboardLimiter, async (req, res) => {
+router.put('/:id', dashboardWriteLimiter, async (req, res) => {
   const { id } = req.params
   if (!UUID_REGEX.test(id)) return res.status(400).json({ error: 'ID inválido.' })
 
@@ -587,7 +587,7 @@ router.put('/:id', dashboardLimiter, async (req, res) => {
 
 // ── DELETE /transactions/:id ────────────────────────────
 // Remove uma transação pelo ID (apenas se pertencer ao usuário)
-router.delete('/:id', dashboardLimiter, async (req, res) => {
+router.delete('/:id', dashboardWriteLimiter, async (req, res) => {
   const { id } = req.params
   if (!UUID_REGEX.test(id)) return res.status(400).json({ error: 'ID inválido.' })
   try {
@@ -612,7 +612,7 @@ router.delete('/:id', dashboardLimiter, async (req, res) => {
 // global autoLaunchMonth/Year no User), então uma conta paga individualmente
 // ANTES de clicar "Lançar agora" sempre duplicava — bug real relatado por
 // testadores beta e confirmado em QA.
-router.post('/auto-launch', dashboardLimiter, async (req, res) => {
+router.post('/auto-launch', dashboardWriteLimiter, async (req, res) => {
   try {
     const { month, year } = nowBrasilia()
 
@@ -706,7 +706,7 @@ const csvUpload = (req, res, next) => upload.single('file')(req, res, (err) => {
   return res.status(400).json({ error: 'Envie um arquivo CSV (.csv).' })
 })
 
-router.post('/import', dashboardLimiter, csvUpload, async (req, res) => {
+router.post('/import', dashboardWriteLimiter, csvUpload, async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'Nenhum arquivo enviado.' })
