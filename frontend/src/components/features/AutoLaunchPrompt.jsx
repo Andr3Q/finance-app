@@ -43,7 +43,7 @@ export default function AutoLaunchPrompt({ autoLaunched, pending = 0, total = 0,
           ? `${pending === 1 ? 'Falta 1 conta fixa' : `Faltam ${pending} contas fixas`} para lançar este mês.`
           : 'Suas contas fixas ainda não foram lançadas este mês.'}</p>
         {pendingAmount > 0 && (
-          <p style={{ marginTop: 4 }}>Elas já estão descontadas do seu saldo disponível: <strong>{hidden ? 'R$ ••••' : `R$ ${fmt(pendingAmount)}`}</strong>.</p>
+          <p style={{ marginTop: 4 }}>{pending === 1 && total > 1 ? 'Ela já está descontada' : 'Elas já estão descontadas'} do seu saldo disponível: <strong>{hidden ? 'R$ ••••' : `R$ ${fmt(pendingAmount)}`}</strong>.</p>
         )}
         {error && (
           <p style={{ color: 'var(--red)', fontSize: 13, marginTop: 6, display: 'flex', alignItems: 'center', gap: 5 }}><IconAlert size={13} color="var(--red)" /> {error}</p>

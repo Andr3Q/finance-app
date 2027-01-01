@@ -46,6 +46,25 @@ describe('Contas do mês — resumo e lista', () => {
     expect(screen.getAllByText(/^Vence dia/).map(e => e.textContent)).toEqual(['Vence dia 5', 'Vence dia 15', 'Vence dia 20', 'Vence dia 25'])
   })
 
+  it('conta com prazo final vencido não entra na lista, nas contagens nem no total (igual ao Início)', async () => {
+    renderPage({ bills: [
+      bill({ id: 'a', name: 'Aluguel', amount: 1000, dueDay: 5 }),
+      bill({ id: 'tv', name: 'Boleto TV', amount: 400, dueDay: 10, vigenteNoMes: false, endDate: '2026-09-30T03:00:00Z' }),
+    ] })
+    await screen.findByText('Aluguel')
+    expect(screen.queryByText('Boleto TV')).not.toBeInTheDocument()
+    const summary = screen.getByLabelText('Resumo do mês')
+    expect(within(summary).getByText('0/1')).toBeInTheDocument()
+    expect(within(summary).getByText('R$ 1.000,00')).toBeInTheDocument()
+    expect(within(summary).getByText('1 pendente')).toBeInTheDocument()
+  })
+
+  it('conta encerrada que foi paga neste mês continua na lista (o pagamento não some)', async () => {
+    renderPage({ bills: [bill({ id: 'tv', name: 'Boleto TV', amount: 400, paidThisMonth: true, vigenteNoMes: false })] })
+    expect(await screen.findByText('Boleto TV')).toBeInTheDocument()
+    expect(screen.getByText('Tudo pago')).toBeInTheDocument()
+  })
+
   it('cada conta mostra "Paga" ou "Pendente"; com tudo pago o status vira "Tudo pago"', async () => {
     renderPage()
     await screen.findByText('Aluguel')

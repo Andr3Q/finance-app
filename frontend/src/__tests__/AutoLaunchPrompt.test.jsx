@@ -54,7 +54,7 @@ describe('AutoLaunchPrompt — explica que as contas pendentes já estão descon
   it('com contas pagas e outras pendentes, o valor é só o das pendentes', () => {
     render(<AutoLaunchPrompt autoLaunched={false} pending={1} total={4} pendingAmount={49.9} />)
     expect(screen.getByText('Falta 1 conta fixa para lançar este mês.')).toBeInTheDocument()
-    expect(screen.getByText(/já estão descontadas do seu saldo disponível/)).toHaveTextContent('R$ 49,90')
+    expect(screen.getByText(/já está descontada do seu saldo disponível/)).toHaveTextContent('Ela já está descontada do seu saldo disponível: R$ 49,90.') // singular, como a frase de cima
   })
 
   it('valores ocultos (o olho do Início): não mostra o número', () => {

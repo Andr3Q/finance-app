@@ -939,7 +939,7 @@ describe('POST /api/transactions — aviso de limite por categoria (push)', () =
     prisma.transaction.count.mockResolvedValue(5)
     prisma.transaction.create.mockResolvedValue(mockTx())
     prisma.transaction.aggregate.mockResolvedValue({ _sum: { amount: 85 } })      // 85 gastos na categoria
-    prisma.budget.aggregate.mockResolvedValue({ _sum: { amount: 0 } })
+    prisma.budget.findMany.mockResolvedValue([])
     prisma.categoryLimit.findUnique.mockResolvedValue({ userId: 'user-123', category: 'food', amount: 100 })   // teto de 100 → 85%
     const res = await request(app).post('/api/transactions').set(authHeader()).send({ description: 'Mercado', amount: 20, type: 'expense', category: 'food' })
     await flush()
@@ -957,5 +957,36 @@ describe('POST /api/transactions — aviso de limite por categoria (push)', () =
     expect((await post({ notifBudgetAlert: false })).status).toBe(201)
     expect(limitPushes()).toHaveLength(0)
     expect(sendPushToUser.mock.calls.some(([, p]) => /Gasto registrado/.test(p.title))).toBe(true)
+  })
+})
+
+// O push "Gasto registrado" mostra o saldo: tem que ser o MESMO do Início (conta paga não desconta em dobro; conta de prazo encerrado não pesa).
+describe('POST /api/transactions — saldo no push "Gasto registrado" bate com o do Início', () => {
+  const { sendPushToUser } = require('../src/services/pushService')
+  const { nowBrasilia, parseDateInput } = require('../src/utils/helpers')
+  const flush = () => new Promise(r => setTimeout(r, 30))
+
+  test('salário 5.000, aluguel 1.000 pago (já nos gastos), luz 100 pendente, boleto de 400 já encerrado → saldo 3.900,00', async () => {
+    const { month, year } = nowBrasilia()
+    const mesPassado = month === 1 ? { m: 12, y: year - 1 } : { m: month - 1, y: year }
+    prisma.user.findUnique.mockResolvedValue(mockUser({ _count: { transactions: 5 }, salary: 5000, notifBudgetAlert: true, autoLaunchMonth: null, autoLaunchYear: null }))
+    prisma.transaction.count.mockResolvedValue(5)
+    prisma.transaction.create.mockResolvedValue(mockTx())
+    prisma.transaction.aggregate.mockImplementation(async ({ where }) => ({ _sum: { amount: where.type === 'expense' ? 1000 : 0 } })) // só o aluguel pago
+    prisma.budget.findMany.mockResolvedValue([
+      { id: 'b-aluguel', name: 'Aluguel',   amount: 1000, endDate: null },
+      { id: 'b-luz',     name: 'Luz',       amount: 100,  endDate: null },
+      { id: 'b-tv',      name: 'Boleto TV', amount: 400,  endDate: parseDateInput(`${mesPassado.y}-${String(mesPassado.m).padStart(2, '0')}-15`) },
+    ])
+    prisma.transaction.findMany.mockResolvedValue([{ budgetId: 'b-aluguel' }])
+    prisma.categoryLimit.findUnique.mockResolvedValue(null)
+    sendPushToUser.mockClear()
+
+    const res = await request(app).post('/api/transactions').set(authHeader()).send({ description: 'Mercado', amount: 20, type: 'expense', category: 'food' })
+    await flush()
+
+    expect(res.status).toBe(201)
+    const push = sendPushToUser.mock.calls.map(([, p]) => p).find(p => /Gasto registrado/.test(p.title))
+    expect(push.body).toMatch(/Saldo: R\$ 3\.900,00/)
   })
 })

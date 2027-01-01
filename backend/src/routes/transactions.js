@@ -440,16 +440,20 @@ router.post('/', dashboardWriteLimiter, async (req, res) => {
     // Envia push notification (não bloqueia a resposta)
     setImmediate(async () => {
       try {
-        const [expenses, incomes, user, budgets] = await Promise.all([
+        const [expenses, incomes, user, budgets, pagasNoMes] = await Promise.all([
           prisma.transaction.aggregate({ where: { userId: req.userId, type: 'expense', month: currentMonth, year: currentYear, archived: false }, _sum: { amount: true } }),
           prisma.transaction.aggregate({ where: { userId: req.userId, type: 'income',  month: currentMonth, year: currentYear, archived: false }, _sum: { amount: true } }),
-          prisma.user.findUnique({ where: { id: req.userId }, select: { salary: true, notifBudgetAlert: true, budgetAlertMonth: true, budgetAlertYear: true } }),
-          prisma.budget.aggregate({ where: { userId: req.userId }, _sum: { amount: true } }),
+          prisma.user.findUnique({ where: { id: req.userId }, select: { salary: true, notifBudgetAlert: true, budgetAlertMonth: true, budgetAlertYear: true, autoLaunchMonth: true, autoLaunchYear: true } }),
+          prisma.budget.findMany({ where: { userId: req.userId } }),
+          prisma.transaction.findMany({ where: { userId: req.userId, month: currentMonth, year: currentYear, archived: false, budgetId: { not: null } }, select: { budgetId: true } }),
         ])
         const totalExpenses  = Number(expenses._sum.amount || 0)
         const totalIncomes   = Number(incomes._sum.amount  || 0)
-        const totalFixed     = Number(budgets._sum.amount  || 0)
-        const balance        = (Number(user.salary) + totalIncomes) - totalFixed - totalExpenses
+        // Mesmo saldo do Início: só desconta as contas fixas que ainda valem neste mês E ainda não foram pagas (a paga já está em
+        // totalExpenses; antes o push descontava o total das fixas e a paga de novo).
+        const legacyAllLaunched = user?.autoLaunchMonth === currentMonth && user?.autoLaunchYear === currentYear
+        const { unpaidFixedCosts } = computeFixedCostsStatus({ budgets: budgets ?? [], transactions: pagasNoMes ?? [], legacyAllLaunched, month: currentMonth, year: currentYear })
+        const balance        = (Number(user.salary) + totalIncomes) - unpaidFixedCosts - totalExpenses
         const balanceFmt     = balance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })
         const amountFmt      = parsedAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })
         const catLabel       = CATEGORY_LABELS[category] || category

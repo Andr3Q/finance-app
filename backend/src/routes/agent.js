@@ -361,7 +361,7 @@ async function runTool(name, args, userId, effectivePlan, opts = {}) {
         saidas: brl(totalExpenses), contasFixasAPagar: brl(unpaidFixedCosts), resultado: brl(resultado),
       },
       transactionCount: txs.length, plan: user?.plan,
-      budgets: budgets.map(b => ({ name: b.name, amount: Number(b.amount), amountText: brl(b.amount) })),
+      budgets: contasVigentesNoMes(budgets, month, year).map(b => ({ name: b.name, amount: Number(b.amount), amountText: brl(b.amount) })), // só as que ainda valem neste mês
     }
   }
 
@@ -1048,10 +1048,10 @@ router.post('/monthly-report', withResponseTimeout(60_000), async (req, res) => 
     const [txs, budgets, user] = await Promise.all([
       prisma.transaction.findMany({
         where: { userId: req.userId, month, year, archived: false },
-        select: { type: true, amount: true, category: true, description: true },
+        select: { type: true, amount: true, category: true, description: true, budgetId: true },
       }),
       prisma.budget.findMany({ where: { userId: req.userId } }),
-      prisma.user.findUnique({ where: { id: req.userId }, select: { salary: true, name: true } }),
+      prisma.user.findUnique({ where: { id: req.userId }, select: { salary: true, name: true, autoLaunchMonth: true, autoLaunchYear: true } }),
     ])
 
     if (txs.length === 0) return res.json({ report: 'Nenhuma transação registrada neste mês.', month, year })
@@ -1059,7 +1059,9 @@ router.post('/monthly-report', withResponseTimeout(60_000), async (req, res) => 
     const totalExpenses = txs.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0)
     const totalIncome   = txs.filter(t => t.type === 'income').reduce((s, t)  => s + Number(t.amount), 0)
     const salary        = Number(user?.salary || 0)
-    const fixedCosts    = contasVigentesNoMes(budgets, month, year).reduce((s, b) => s + Number(b.amount), 0)
+    // Mesmo resultado do Início: só desconta as contas fixas que ainda valem no mês E ainda não foram pagas (a paga já está nos gastos)
+    const legacyAllLaunched = user?.autoLaunchMonth === month && user?.autoLaunchYear === year
+    const { unpaidFixedCosts: fixedCosts } = computeFixedCostsStatus({ budgets, transactions: txs, legacyAllLaunched, month, year })
     const balance       = salary + totalIncome - fixedCosts - totalExpenses
 
     const byCategory = {}

@@ -45,7 +45,7 @@ describe('contasVigentesNoMes — prazo final da conta fixa', () => {
     expect(ids(contasVigentesNoMes([nov], 1, 2027))).toEqual([])     // virada de ano
   })
 
-  test('prazo no dia 1º (meia-noite de Brasília) ainda vale naquele mês, não no anterior nem no seguinte', () => {
+  test('prazo no dia 1º (meia-noite de Brasília) vale no mês anterior e naquele mês, e só deixa de valer no mês seguinte', () => {
     const dia1 = { id: 'd', amount: 1, endDate: parseDateInput('2027-01-01') }
     expect(ids(contasVigentesNoMes([dia1], 12, 2026))).toEqual(['d'])
     expect(ids(contasVigentesNoMes([dia1], 1, 2027))).toEqual(['d'])
@@ -174,3 +174,60 @@ describe('rotas do Início e lançamento automático com conta de prazo encerrad
     expect(prisma.transaction.createMany).not.toHaveBeenCalled()
   })
 })
+
+describe('consultas que alimentam o histórico e os resumos trazem o prazo final (senão a conta encerrada volta a pesar em silêncio)', () => {
+  const hoje = nowBrasilia()
+  const mesPassado = shiftMonth(hoje, -1)
+  const ativa     = { id: 'bud-ativa', name: 'Aluguel',  amount: 1000, endDate: null }
+  const encerrada = { id: 'bud-fim',   name: 'Boleto TV', amount: 400,  endDate: fimDoMes(mesPassado) }
+
+  beforeEach(() => {
+    prisma.user.findUnique.mockResolvedValue(mockUser())
+    prisma.transaction.findMany.mockResolvedValue([])
+    prisma.goal.findMany.mockResolvedValue([])
+    prisma.budget.findMany.mockResolvedValue([ativa, encerrada])
+  })
+
+  test('GET /monthly-history: pede o endDate e cada mês usa as contas que valiam nele', async () => {
+    const res = await request(app).get('/api/transactions/monthly-history?months=2').set(authHeader())
+    expect(res.status).toBe(200)
+    const select = prisma.budget.findMany.mock.calls.at(-1)[0].select
+    expect(select.endDate).toBe(true)
+    // mês passado: as duas contas valiam (o prazo é o último dia dele) → 5000 - 1400; mês atual: só o aluguel → 5000 - 1000
+    expect(res.body.map(m => m.saved)).toEqual([3600, 4000])
+  })
+
+  test('GET /monthly-recap: pede o endDate e conta só as contas do mês', async () => {
+    const res = await request(app).get('/api/transactions/monthly-recap?offset=0').set(authHeader())
+    expect(res.status).toBe(200)
+    expect(prisma.budget.findMany.mock.calls.at(-1)[0].select.endDate).toBe(true)
+    expect(res.body.fixedTotal).toBe(1)
+  })
+})
+
+describe('pacote dos stories (SQL único) também respeita o prazo final', () => {
+  const { buildStoriesBundle, loadStoriesRows } = require('../src/services/storiesBundle')
+
+  test('a consulta SQL traz o endDate das contas', async () => {
+    let texto = ''
+    const fakePrisma = { $queryRaw: async (strings) => { texto = strings.join('?'); return [{ user: null }] } }
+    await loadStoriesRows(fakePrisma, 'user-123', 2025)
+    expect(texto).toMatch(/"endDate"[^]*FROM "Budget"/)
+  })
+
+  test('com o prazo vindo do SQL (texto ISO), a conta encerrada sai do resumo do mês', () => {
+    const now = { month: 1, year: 2027 }
+    const row = {
+      user: { salary: 5000, autoLaunchMonth: null, autoLaunchYear: null },
+      budgets: [
+        { id: 'a', amount: 1000, endDate: null },
+        { id: 'b', amount: 400,  endDate: '2026-12-31T03:00:00.000Z' },
+      ],
+      goals: [], transactions: [],
+    }
+    const bundle = buildStoriesBundle({ userId: 'user-123', row, now })
+    expect(bundle.resumo[0].fixedTotal).toBe(1) // janeiro de 2027: só a conta sem prazo
+    expect(bundle.resumo[1].fixedTotal).toBe(2) // dezembro de 2026: as duas ainda valiam
+  })
+})
+

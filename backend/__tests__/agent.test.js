@@ -313,6 +313,51 @@ describe('Ferramenta get_summary (via /api/agent/chat)', () => {
   })
 })
 
+// Conta fixa com prazo final já vencido: a IA não pode tratá-la como ativa (nem somar 1.400 ao lado de um total de 1.000).
+describe('IA — conta fixa com prazo final vencido', () => {
+  const { nowBrasilia, parseDateInput } = require('../src/utils/helpers')
+  const { month, year } = nowBrasilia()
+  const mesPassado = month === 1 ? { m: 12, y: year - 1 } : { m: month - 1, y: year }
+  const fim = parseDateInput(`${mesPassado.y}-${String(mesPassado.m).padStart(2, '0')}-15`)
+  const contas = () => ([
+    { id: 'bud-aluguel', name: 'Aluguel',   amount: new Prisma.Decimal('1000.00'), endDate: null },
+    { id: 'bud-tv',      name: 'Boleto TV', amount: new Prisma.Decimal('400.00'),  endDate: fim },
+  ])
+
+  test('get_summary: o total, o saldo e a lista de contas só têm as que valem neste mês', async () => {
+    prisma.user.findUnique.mockResolvedValue(mockUser({ plan: 'elite', salary: new Prisma.Decimal('5000.00') }))
+    prisma.transaction.findMany.mockResolvedValue([])
+    prisma.budget.findMany.mockResolvedValue(contas())
+    mockCreate.mockResolvedValueOnce(toolCallReply('get_summary', {})).mockResolvedValueOnce(simpleReply('ok'))
+
+    await request(app).post('/api/agent/chat').set(authHeader()).send({ message: 'Qual meu saldo?' })
+
+    const r = JSON.parse(mockCreate.mock.calls[1][0].messages.at(-1).content)
+    expect(r.fixedTotal).toBe(1000)
+    expect(r.unpaidFixedCosts).toBe(1000)
+    expect(r.balance).toBeCloseTo(5000 - 1000, 2)
+    expect(r.budgets.map(b => b.name)).toEqual(['Aluguel'])
+  })
+
+  test('relatório mensal: desconta só a conta que vale E ainda não foi paga (antes descontava a paga em dobro)', async () => {
+    mockCreate.mockReset()
+    prisma.user.findUnique.mockResolvedValue(mockUser({ plan: 'elite', salary: new Prisma.Decimal('5000.00'), name: 'Pessoa', autoLaunchMonth: null, autoLaunchYear: null }))
+    // o aluguel de 1.000 já foi pago (está nos gastos); o boleto da TV acabou
+    prisma.transaction.findMany.mockResolvedValue([
+      { type: 'expense', amount: new Prisma.Decimal('1000.00'), category: 'fixed', description: 'Aluguel', budgetId: 'bud-aluguel' },
+    ])
+    prisma.budget.findMany.mockResolvedValue(contas())
+    mockCreate.mockResolvedValueOnce({ choices: [{ message: { content: 'Relatório de teste.' } }] })
+
+    const res = await request(app).post('/api/agent/monthly-report').set(authHeader()).send({})
+
+    expect(res.status).toBe(200)
+    const prompt = mockCreate.mock.calls.at(-1)[0].messages.at(-1).content
+    expect(prompt).toMatch(/Fixos R\$0\.00/)        // nada a reservar: aluguel pago, boleto encerrado
+    expect(prompt).toMatch(/Saldo R\$4000\.00/)     // 5000 - 1000 de gastos, como no Início
+  })
+})
+
 // Achado N2-7 (rodada final): com a IA sobrecarregada, cada "Tentar de novo" gastava uma das 40 mensagens por hora — ~8 tentativas
 // levaram a cota de 12 a 4, sem nenhuma resposta. Falha do PROVEDOR não pode custar cota (nos testes o limiter fica desligado;
 // aqui ele é ligado só durante o teste, e o cabeçalho ratelimit-remaining mostra quanto sobrou).

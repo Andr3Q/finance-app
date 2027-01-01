@@ -9,7 +9,7 @@ const { sendPushToUser } = require('../services/pushService')
 const { forgotPasswordLimiter, resetPasswordLimiter, registerLimiter, loginLimiter, exportLimiter, verifyEmailLimiter, avatarLimiter } = require('../middleware/rateLimiter')
 
 const { EMAIL_REGEX, PASSWORD_REGEX, isProd } = require('../utils/constants')
-const { computeEffectivePlan } = require('../utils/helpers')
+const { computeEffectivePlan, contasVigentesNoMes } = require('../utils/helpers')
 const { remindUserIfDue } = require('../jobs/planReminders')
 const { buildCsv, generateDataPDF } = require('../services/dataExport')
 const { reportError } = require('../lib/sentry')
@@ -409,9 +409,14 @@ router.get('/me', authMiddleware, async (req, res) => {
                 const diff = b.dueDay >= todayDay
                   ? b.dueDay - todayDay
                   : daysInMonth - todayDay + b.dueDay
-                return { ...b, daysLeft: diff }
+                return { ...b, daysLeft: diff, venceNoMesSeguinte: b.dueDay < todayDay }
               })
               .filter(b => b.daysLeft <= 2)
+              // conta com prazo final vencido não é mais devida: não avisa do vencimento dela (o sino do app já pulava)
+              .filter(b => {
+                const mesDoVencimento = new Date(now.getFullYear(), now.getMonth() + (b.venceNoMesSeguinte ? 1 : 0), 1)
+                return contasVigentesNoMes([b], mesDoVencimento.getMonth() + 1, mesDoVencimento.getFullYear()).length === 1
+              })
             if (!upcoming.length) return
             await prisma.user.update({ where: { id: req.userId }, data: { budgetReminderSentAt: now } })
             for (const b of upcoming) {

@@ -51,7 +51,8 @@ export default function BillsMonth() {
   const fetchBills = async () => {
     try {
       const res = await budgetAPI.list()
-      setBills(Array.isArray(res.data) ? res.data : [])
+      // conta com prazo final vencido não é devida neste mês (igual ao Início); só fica se já foi paga, para o pagamento não sumir da lista
+      setBills((Array.isArray(res.data) ? res.data : []).filter(b => b.vigenteNoMes !== false || b.paidThisMonth))
     } catch {
       showToast('Erro ao carregar as contas do mês.', false)
     } finally {
