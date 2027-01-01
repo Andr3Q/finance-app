@@ -7,7 +7,7 @@ const prisma         = require('../lib/prisma')
 const authMiddleware = require('../middleware/auth')
 const { agentLimiter, transcribeLimiter } = require('../middleware/rateLimiter')
 const { CATEGORY_LABELS, VALID_CATEGORIES, MONTHS, UUID_REGEX, MAX_AMOUNT, TRANSACTION_PLAN_LIMITS } = require('../utils/constants')
-const { nowBrasilia, partsBrasilia, parseDateInput, computeFixedCostsStatus } = require('../utils/helpers')
+const { nowBrasilia, partsBrasilia, parseDateInput, computeFixedCostsStatus, contasVigentesNoMes } = require('../utils/helpers')
 const { payBudget } = require('../services/budgetPayment')
 const { reportError } = require('../lib/sentry')
 const { HISTORY_DAYS, DAY_MS, computeWeeklyTipStats, composeTip, buildAdvicePrompt, sanitizeAdvice } = require('../services/weeklyTip')
@@ -345,8 +345,7 @@ async function runTool(name, args, userId, effectivePlan, opts = {}) {
     // isso, uma conta já paga (presente em totalExpenses) era descontada de
     // novo aqui, inflando o "gasto" que a IA reportava pro usuário.
     const legacyAllLaunched = user?.autoLaunchMonth === month && user?.autoLaunchYear === year
-    const { unpaidFixedCosts } = computeFixedCostsStatus({ budgets, transactions: txs, legacyAllLaunched })
-    const fixedTotal    = budgets.reduce((s, b) => s + Number(b.amount), 0)
+    const { unpaidFixedCosts, totalFixedCosts: fixedTotal } = computeFixedCostsStatus({ budgets, transactions: txs, legacyAllLaunched, month, year })
     const salary        = Number(user?.salary || 0)
     // Mesmos números do Início e do Extrato: Entradas = salário + receitas do mês; Resultado = Entradas − Saídas −
     // contas fixas ainda não pagas. "balance" é o nome antigo do Resultado (mantido).
@@ -1060,7 +1059,7 @@ router.post('/monthly-report', withResponseTimeout(60_000), async (req, res) => 
     const totalExpenses = txs.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0)
     const totalIncome   = txs.filter(t => t.type === 'income').reduce((s, t)  => s + Number(t.amount), 0)
     const salary        = Number(user?.salary || 0)
-    const fixedCosts    = budgets.reduce((s, b) => s + Number(b.amount), 0)
+    const fixedCosts    = contasVigentesNoMes(budgets, month, year).reduce((s, b) => s + Number(b.amount), 0)
     const balance       = salary + totalIncome - fixedCosts - totalExpenses
 
     const byCategory = {}

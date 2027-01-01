@@ -92,14 +92,15 @@ export default function DashboardDesktop({ ctx }) {
   const entradas = (summary?.salary || 0) + (summary?.totalIncome || 0)
   const unpaid = new Set(summary?.unpaidBudgetIds ?? [])
   const upcoming = budgets.filter(b => unpaid.has(b.id)).sort((a, b) => (a.dueDay || 99) - (b.dueDay || 99))
-  const fixedPaid = budgets.length - upcoming.length
+  const fixedCount = summary?.fixedCount ?? budgets.length // só as contas que ainda valem neste mês
+  const fixedPaid = fixedCount - upcoming.length
   const dayNote = recap?.expensesDeltaPct != null && MONTHS[recap.prevMonth - 1]
     ? `${recap.expensesDeltaPct < 0 ? '−' : '+'}${Math.abs(recap.expensesDeltaPct)}% vs ${MONTHS[recap.prevMonth - 1].toLowerCase()}`
     : null
   const stats = [
     { label: 'Entradas', dot: '#12C985', val: money(entradas, hidden), note: summary?.totalIncome > 0 ? `+${hidden ? HIDDEN : `R$ ${brl(summary.totalIncome).replace(',00', '')}`} em outras entradas` : 'Só o salário', ink: '#087A52' },
     { label: 'Saídas', dot: '#1546FF', val: money(summary?.totalExpenses || 0, hidden), note: dayNote || ' ', ink: recap?.expensesDeltaPct < 0 ? '#087A52' : '#5B6785' },
-    { label: 'Contas fixas', dot: '#93F0CB', val: money(summary?.totalFixedCosts || 0, hidden), note: budgets.length ? `${fixedPaid} de ${budgets.length} pagas` : 'Nenhuma conta fixa', ink: '#5B6785' },
+    { label: 'Contas fixas', dot: '#93F0CB', val: money(summary?.totalFixedCosts || 0, hidden), note: fixedCount ? `${fixedPaid} de ${fixedCount} pagas` : 'Nenhuma conta fixa', ink: '#5B6785' },
   ]
 
   const quick = [
@@ -124,7 +125,7 @@ export default function DashboardDesktop({ ctx }) {
         </section>
       ) : (
         <>
-          <AutoLaunchPrompt autoLaunched={summary?.autoLaunched} pending={summary?.unpaidBudgetIds?.length || 0} total={budgets.length} />
+          <AutoLaunchPrompt autoLaunched={summary?.autoLaunched} pending={summary?.unpaidBudgetIds?.length || 0} total={summary?.fixedCount ?? budgets.length} pendingAmount={summary?.unpaidFixedCosts || 0} hidden={hidden} />
           <div className="ndh-grid">
             <div className="ndh-main">
               <section className="ndh-hero" aria-label="Saldo disponível">

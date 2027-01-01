@@ -74,6 +74,14 @@ describe('Início no desktop (design "Nancy Desktop", tela 08) — cartões', ()
     expect(stats[2]).toHaveTextContent('Contas fixasR$ 5.127,001 de 3 pagas')
   })
 
+  it('contas fixas: "X de Y pagas" conta só as que ainda valem no mês (a de prazo vencido fica de fora)', () => {
+    // 3 contas cadastradas, 1 delas com prazo final vencido (fixedCount = 2) e 1 ainda pendente
+    const ctx = baseCtx()
+    ctx.summary = { ...ctx.summary, fixedCount: 2, unpaidBudgetIds: ['b1'] }
+    renderHome(ctx)
+    expect(document.querySelectorAll('.ndh-stat')[2]).toHaveTextContent('1 de 2 pagas')
+  })
+
   it('últimas transações: sinal, cor, data e "Ver extrato →" leva ao Extrato', () => {
     renderHome()
     const rows = document.querySelectorAll('.ndh-row')

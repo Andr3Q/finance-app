@@ -7,7 +7,7 @@
 // fechamento mensal).
 
 const { CATEGORY_LABELS } = require('../utils/constants')
-const { computeFixedCostsStatus } = require('../utils/helpers')
+const { computeFixedCostsStatus, contasVigentesNoMes } = require('../utils/helpers')
 
 const key = (year, month) => `${year}-${month}`
 
@@ -29,7 +29,9 @@ function computeScore({ totalAvailable, totalExpenses, balance }) {
 
 // Métricas de um único mês a partir das transações dele.
 // legacyAllLaunched: mesma regra do Início (ver computeFixedCostsStatus) — só vale no mês em que a flag antiga do usuário bate.
-function computeMonthMetrics({ transactions, budgets, salary, legacyAllLaunched = false }) {
+// month/year: o mês medido; com eles, conta fixa com prazo já encerrado não entra (ver contasVigentesNoMes).
+function computeMonthMetrics({ transactions, budgets: todasAsContas, salary, legacyAllLaunched = false, month, year }) {
+  const budgets = month && year ? contasVigentesNoMes(todasAsContas, month, year) : todasAsContas
   const expenses = transactions.filter(t => t.type === 'expense')
   const totalIncome   = transactions.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0)
   const totalExpenses = expenses.reduce((s, t) => s + Number(t.amount), 0)
@@ -108,7 +110,7 @@ function buildMonthlyRecap({ target, transactions, budgets, goals, salary, autoL
   const byMonth = {}
   for (const t of transactions) (byMonth[key(t.year, t.month)] ||= []).push(t)
   const legacyOf  = (ym) => !!autoLaunch && autoLaunch.month === ym.month && autoLaunch.year === ym.year
-  const metricsOf = (ym) => computeMonthMetrics({ transactions: byMonth[key(ym.year, ym.month)] || [], budgets, salary, legacyAllLaunched: legacyOf(ym) })
+  const metricsOf = (ym) => computeMonthMetrics({ transactions: byMonth[key(ym.year, ym.month)] || [], budgets, salary, legacyAllLaunched: legacyOf(ym), month: ym.month, year: ym.year })
 
   const current = metricsOf(target)
   const prevYm  = shiftMonth(target, -1)

@@ -13,7 +13,7 @@ async function loadStoriesRows(prisma, userId, fromYear) {
       (SELECT to_jsonb(u) FROM (
          SELECT "salary", "autoLaunchMonth", "autoLaunchYear" FROM "User" WHERE "id" = ${userId}) u) AS "user",
       (SELECT COALESCE(jsonb_agg(b), '[]'::jsonb) FROM (
-         SELECT "id", "amount" FROM "Budget" WHERE "userId" = ${userId}) b) AS "budgets",
+         SELECT "id", "amount", to_char("endDate", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "endDate" FROM "Budget" WHERE "userId" = ${userId}) b) AS "budgets",
       (SELECT COALESCE(jsonb_agg(g ORDER BY g."createdAt" DESC), '[]'::jsonb) FROM (
          SELECT "id", "title", "targetAmount", "currentAmount", "color",
                 to_char("deadline", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "deadline",

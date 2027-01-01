@@ -34,7 +34,7 @@ function buildPurchaseBase({ now, transactions, budgets, installments, salary, l
   const current = transactions.filter(t => inMonth(t, now) && !t.archived)
 
   // ── mês atual: o mesmo resumo e a mesma nota do Início, para o saldo e a saúde baterem com o que a pessoa vê lá ──
-  const metrics = computeMonthMetrics({ transactions: current, budgets, salary, legacyAllLaunched })
+  const metrics = computeMonthMetrics({ transactions: current, budgets, salary, legacyAllLaunched, month: now.month, year: now.year })
   const balance = metrics.balance
   const score = metrics.score ?? 0 // sem base (nada disponível no mês) a nota é a mais baixa
 

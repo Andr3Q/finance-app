@@ -56,6 +56,23 @@ describe('GET /api/budget', () => {
     expect(res.status).toBe(401)
   })
 
+  test('vigenteNoMes: false só para a conta cujo prazo final já passou (ela segue na lista para poder ser removida)', async () => {
+    const { nowBrasilia } = require('../src/utils/helpers')
+    const { month, year } = nowBrasilia()
+    const mesPassado = month === 1 ? { m: 12, y: year - 1 } : { m: month - 1, y: year }
+    const fim = `${mesPassado.y}-${String(mesPassado.m).padStart(2, '0')}-15T12:00:00Z`
+    const emDia  = mockBudget({ id: 'b1', name: 'Aluguel', endDate: null })
+    const doMes  = mockBudget({ id: 'b2', name: 'Parcela', endDate: new Date(Date.UTC(year, month - 1, 28, 12)) }) // acaba este mês: ainda vale
+    const vencida = mockBudget({ id: 'b3', name: 'Boleto TV', endDate: new Date(fim) })
+    prisma.budget.findMany.mockResolvedValue([emDia, doMes, vencida])
+    prisma.transaction.findMany.mockResolvedValue([])
+
+    const res = await request(app).get('/api/budget').set(authHeader())
+
+    expect(res.status).toBe(200)
+    expect(res.body.map(b => [b.id, b.vigenteNoMes])).toEqual([['b1', true], ['b2', true], ['b3', false]])
+  })
+
   test('marca paidThisMonth=true só pra conta com transação vinculada (budgetId) este mês', async () => {
     const budgetPaid   = mockBudget({ id: 'b1', name: 'Internet' })
     const budgetUnpaid = mockBudget({ id: 'b2', name: 'Claro' })

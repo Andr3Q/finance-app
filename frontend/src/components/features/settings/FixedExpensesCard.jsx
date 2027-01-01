@@ -43,8 +43,11 @@ export default function FixedExpensesCard({ onMessage, onUpgrade }) {
 
   useEffect(() => { fetchBudgets() }, [])
 
-  const totalFixed  = budgets.reduce((s, b) => s + b.amount, 0)
-  const unpaidCount = budgets.filter(b => !b.paidThisMonth).length
+  // Conta com prazo final já vencido continua na lista (para poder ser removida), mas não entra no total nem nas pendentes
+  // (vigenteNoMes vem do servidor; resposta antiga sem o campo conta como vigente).
+  const vigentes    = budgets.filter(b => b.vigenteNoMes !== false)
+  const totalFixed  = vigentes.reduce((s, b) => s + b.amount, 0)
+  const unpaidCount = vigentes.filter(b => !b.paidThisMonth).length
 
   const handleAdd = async (e) => {
     e.preventDefault()
@@ -277,7 +280,7 @@ export default function FixedExpensesCard({ onMessage, onUpgrade }) {
               <button type="button" className="ndf-launch-btn" onClick={handleLaunch} disabled={launching}>
                 {launching
                   ? <><span className="spinner" style={{ width: 13, height: 13, borderWidth: 2 }} /> Lançando...</>
-                  : <>Lançar {unpaidCount === budgets.length ? 'todas como pagas' : `${unpaidCount} ${unpaidCount === 1 ? 'pendente' : 'pendentes'}`}</>}
+                  : <>Lançar {unpaidCount === vigentes.length ? 'todas como pagas' : `${unpaidCount} ${unpaidCount === 1 ? 'pendente' : 'pendentes'}`}</>}
               </button>
             ))}
             {budgets.length > 0 && <span className="ndf-total" aria-label="Total mensal">R$ {totalFixed.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>}
@@ -433,7 +436,7 @@ export default function FixedExpensesCard({ onMessage, onUpgrade }) {
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                         <polygon points="5 3 19 12 5 21 5 3"/>
                       </svg>
-                      Lançar {unpaidCount === budgets.length ? 'todas como pagas' : `${unpaidCount} ${unpaidCount === 1 ? 'pendente' : 'pendentes'}`}
+                      Lançar {unpaidCount === vigentes.length ? 'todas como pagas' : `${unpaidCount} ${unpaidCount === 1 ? 'pendente' : 'pendentes'}`}
                     </>
                 }
               </button>

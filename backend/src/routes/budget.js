@@ -18,7 +18,7 @@ const prisma         = require('../lib/prisma')
 const authMiddleware = require('../middleware/auth')
 
 const { UUID_REGEX, MAX_AMOUNT, VALID_CATEGORIES } = require('../utils/constants')
-const { parseDateInput, nowBrasilia } = require('../utils/helpers')
+const { parseDateInput, nowBrasilia, contasVigentesNoMes } = require('../utils/helpers')
 const { reportError } = require('../lib/sentry')
 const { payBudget } = require('../services/budgetPayment')
 
@@ -32,7 +32,9 @@ router.use(authMiddleware)
 
 // ── GET /budget ─────────────────────────────────────────
 // Cada conta fixa vem com paidThisMonth — true quando já existe uma
-// transação vinculada (budgetId) neste mês/ano, ver services/budgetPayment.js.
+// transação vinculada (budgetId) neste mês/ano, ver services/budgetPayment.js —
+// e com vigenteNoMes — false quando o prazo final da conta já passou (ela continua na lista, para poder ser removida,
+// mas não entra no total nem nas pendentes; ver contasVigentesNoMes).
 router.get('/', async (req, res) => {
   try {
     const { month, year } = nowBrasilia()
@@ -48,6 +50,7 @@ router.get('/', async (req, res) => {
       const paid = paidByBudgetId.get(b.id)
       return {
         ...normalizeBudget(b),
+        vigenteNoMes:  contasVigentesNoMes([b], month, year).length === 1,
         paidThisMonth: !!paid,
         paidAmount:    paid ? Number(paid.amount) : null,
         paidDate:      paid ? paid.date : null,

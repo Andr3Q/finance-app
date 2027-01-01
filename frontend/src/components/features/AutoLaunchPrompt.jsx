@@ -6,9 +6,12 @@ import { useState } from 'react'
 import { transactionsAPI } from '../../services/api.js'
 import { invalidateCache } from '../../services/cache.js'
 import { IconAlert } from '../ui/icons.jsx'
+import { fmt } from '../../utils/format.js'
 
 // pending/total: quantas contas fixas faltam e quantas existem — sem isto o aviso dizia "ainda não foram lançadas" mesmo com 3 de 4 pagas.
-export default function AutoLaunchPrompt({ autoLaunched, pending = 0, total = 0 }) {
+// pendingAmount: quanto essas contas somam. Elas já estão descontadas do "Saldo disponível" mesmo sem lançar; sem dizer isso, na virada do
+// mês o saldo parecia um salário menor e as contas pareciam ter sumido. hidden: o olho do Início (valores ocultos) vale aqui também.
+export default function AutoLaunchPrompt({ autoLaunched, pending = 0, total = 0, pendingAmount = 0, hidden = false }) {
   const [loading,   setLoading]   = useState(false)
   const [dismissed, setDismissed] = useState(false)
   const [error,     setError]     = useState('')
@@ -39,6 +42,9 @@ export default function AutoLaunchPrompt({ autoLaunched, pending = 0, total = 0 
         <p>{pending > 0 && total > pending
           ? `${pending === 1 ? 'Falta 1 conta fixa' : `Faltam ${pending} contas fixas`} para lançar este mês.`
           : 'Suas contas fixas ainda não foram lançadas este mês.'}</p>
+        {pendingAmount > 0 && (
+          <p style={{ marginTop: 4 }}>Elas já estão descontadas do seu saldo disponível: <strong>{hidden ? 'R$ ••••' : `R$ ${fmt(pendingAmount)}`}</strong>.</p>
+        )}
         {error && (
           <p style={{ color: 'var(--red)', fontSize: 13, marginTop: 6, display: 'flex', alignItems: 'center', gap: 5 }}><IconAlert size={13} color="var(--red)" /> {error}</p>
         )}

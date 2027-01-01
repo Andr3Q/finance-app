@@ -18,7 +18,7 @@ const { sendPushToUser } = require('../services/pushService')
 const { dashboardLimiter, dashboardWriteLimiter } = require('../middleware/rateLimiter')
 
 const { UUID_REGEX, MAX_AMOUNT, CATEGORY_LABELS, VALID_CATEGORIES, TRANSACTION_PLAN_LIMITS } = require('../utils/constants')
-const { nowBrasilia, partsBrasilia, parseDateInput, computeFixedCostsStatus } = require('../utils/helpers')
+const { nowBrasilia, partsBrasilia, parseDateInput, computeFixedCostsStatus, contasVigentesNoMes } = require('../utils/helpers')
 const { reportError } = require('../lib/sentry')
 const { buildMonthlyRecap, computeMonthMetrics, shiftMonth } = require('../services/monthlyRecap')
 const { getStoriesBundle } = require('../services/storiesBundle')
@@ -54,14 +54,13 @@ router.get('/summary', dashboardLimiter, async (req, res) => {
 
     const totalExpenses   = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + Number(t.amount), 0)
     const totalIncome     = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + Number(t.amount), 0)
-    const totalFixedCosts = budgets.reduce((sum, b) => sum + Number(b.amount), 0)
 
     if (!user) return res.status(404).json({ error: 'Usuário não encontrado.' })
 
     // Só desconta de totalAvailable as contas fixas AINDA NÃO pagas este mês
     // (sem transação com budgetId vinculado) — ver computeFixedCostsStatus.
     const legacyAllLaunched = user.autoLaunchMonth === month && user.autoLaunchYear === year
-    const { unpaidFixedCosts, unpaidBudgetIds } = computeFixedCostsStatus({ budgets, transactions, legacyAllLaunched })
+    const { totalFixedCosts, unpaidFixedCosts, unpaidBudgetIds, fixedCount } = computeFixedCostsStatus({ budgets, transactions, legacyAllLaunched, month, year })
     const salary       = Number(user.salary)
     const totalAvailable = salary + totalIncome - unpaidFixedCosts
 
@@ -72,6 +71,7 @@ router.get('/summary', dashboardLimiter, async (req, res) => {
       salary,
       totalIncome,
       totalFixedCosts,
+      fixedCount,
       unpaidFixedCosts,
       unpaidBudgetIds,
       totalExpenses,
@@ -109,9 +109,8 @@ router.get('/dashboard', dashboardLimiter, async (req, res) => {
 
     const totalExpenses   = transactions.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0)
     const totalIncome     = transactions.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0)
-    const totalFixedCosts = budgets.reduce((s, b) => s + Number(b.amount), 0)
     const legacyAllLaunched = user.autoLaunchMonth === month && user.autoLaunchYear === year
-    const { unpaidFixedCosts, unpaidBudgetIds } = computeFixedCostsStatus({ budgets, transactions, legacyAllLaunched })
+    const { totalFixedCosts, unpaidFixedCosts, unpaidBudgetIds, fixedCount } = computeFixedCostsStatus({ budgets, transactions, legacyAllLaunched, month, year })
     const salary          = Number(user.salary)
     const totalAvailable  = salary + totalIncome - unpaidFixedCosts
     const currentBalance  = totalAvailable - totalExpenses
@@ -119,7 +118,7 @@ router.get('/dashboard', dashboardLimiter, async (req, res) => {
 
     res.json({
       summary: {
-        salary, totalIncome, totalFixedCosts, unpaidFixedCosts, unpaidBudgetIds,
+        salary, totalIncome, totalFixedCosts, fixedCount, unpaidFixedCosts, unpaidBudgetIds,
         totalExpenses, totalAvailable, currentBalance, percentUsed,
         autoLaunched: unpaidFixedCosts === 0, month, year,
       },
@@ -164,7 +163,7 @@ router.get('/monthly-history', dashboardLimiter, async (req, res) => {
         },
         select: { type: true, amount: true, month: true, year: true, budgetId: true, category: true },
       }),
-      prisma.budget.findMany({ where: { userId: req.userId }, select: { id: true, amount: true } }),
+      prisma.budget.findMany({ where: { userId: req.userId }, select: { id: true, amount: true, endDate: true } }),
       prisma.user.findUnique({ where: { id: req.userId }, select: { salary: true, autoLaunchMonth: true, autoLaunchYear: true } }),
     ])
 
@@ -177,7 +176,7 @@ router.get('/monthly-history', dashboardLimiter, async (req, res) => {
     const salary = Number(user?.salary || 0)
     res.json(slots.map(s => {
       const legacyAllLaunched = user?.autoLaunchMonth === s.month && user?.autoLaunchYear === s.year // mesma regra do Início
-      const m = computeMonthMetrics({ transactions: byMonth[`${s.year}-${s.month}`] || [], budgets, salary, legacyAllLaunched })
+      const m = computeMonthMetrics({ transactions: byMonth[`${s.year}-${s.month}`] || [], budgets, salary, legacyAllLaunched, month: s.month, year: s.year })
       return { ...s, income: m.totalIncome, expenses: m.totalExpenses, saved: m.balance, active: m.active }
     }))
   } catch (err) {
@@ -276,7 +275,7 @@ router.get('/monthly-recap', dashboardLimiter, async (req, res) => {
         where: { userId: req.userId, year: { gte: target.year - 1 } },
         select: { type: true, amount: true, category: true, month: true, year: true, budgetId: true },
       }),
-      prisma.budget.findMany({ where: { userId: req.userId }, select: { id: true, amount: true } }),
+      prisma.budget.findMany({ where: { userId: req.userId }, select: { id: true, amount: true, endDate: true } }),
       prisma.goal.findMany({ where: { userId: req.userId }, select: { title: true, targetAmount: true, currentAmount: true } }),
       prisma.user.findUnique({ where: { id: req.userId }, select: { salary: true, autoLaunchMonth: true, autoLaunchYear: true } }),
     ])
@@ -616,7 +615,7 @@ router.post('/auto-launch', dashboardWriteLimiter, async (req, res) => {
   try {
     const { month, year } = nowBrasilia()
 
-    const [budgets, paidBudgetIds] = await Promise.all([
+    const [cadastradas, paidBudgetIds] = await Promise.all([
       prisma.budget.findMany({ where: { userId: req.userId } }),
       prisma.transaction.findMany({
         where:  { userId: req.userId, month, year, budgetId: { not: null } },
@@ -624,8 +623,14 @@ router.post('/auto-launch', dashboardWriteLimiter, async (req, res) => {
       }).then(rows => new Set(rows.map(r => r.budgetId))),
     ])
 
-    if (budgets.length === 0) {
+    if (cadastradas.length === 0) {
       return res.status(400).json({ error: 'Nenhuma conta fixa cadastrada. Adicione em Configurações.' })
+    }
+
+    // Conta com prazo que já acabou não é lançada de novo (o saldo do Início também já não a desconta).
+    const budgets = contasVigentesNoMes(cadastradas, month, year)
+    if (budgets.length === 0) {
+      return res.json({ message: 'Nenhuma conta fixa vale para este mês: todas chegaram ao prazo final.', alreadyLaunched: true })
     }
 
     let budgetsToLaunch = budgets.filter(b => !paidBudgetIds.has(b.id))

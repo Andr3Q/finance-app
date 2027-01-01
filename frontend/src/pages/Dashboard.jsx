@@ -362,7 +362,7 @@ export default function Dashboard() {
               </section>
             ) : (<>
             {/* dentro do corpo, abaixo do cabeçalho azul: acima dele, o aviso empurrava o azul pra baixo e deixava uma faixa clara sob a barra de status */}
-            <AutoLaunchPrompt autoLaunched={summary?.autoLaunched} pending={summary?.unpaidBudgetIds?.length || 0} total={budgets.length} />
+            <AutoLaunchPrompt autoLaunched={summary?.autoLaunched} pending={summary?.unpaidBudgetIds?.length || 0} total={summary?.fixedCount ?? budgets.length} pendingAmount={summary?.unpaidFixedCosts || 0} hidden={hideBalance} />
 
             {/* Resumos em stories — os 4 círculos abrem a tela 09 (mesma rota,
                 fluxo escolhido por state.story): mês atual e mês anterior

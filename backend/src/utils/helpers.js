@@ -47,6 +47,21 @@ function computeEffectivePlan(user, now = new Date()) {
   return { effectivePlan, planExpired, trialExpired }
 }
 
+// Conta fixa com prazo (parcela de boleto etc.) vale até o MÊS do prazo final, inclusive; depois disso não é mais devida.
+// A Planilha e o analisador de compra já faziam assim; o saldo do Início, o "Lançar agora", os resumos e os relatórios
+// contavam TODA conta cadastrada, então uma conta que já acabou seguia descontada do saldo e era lançada de novo todo mês
+// até alguém excluí-la. Sem prazo final, a conta vale sempre. O mês do prazo é o do instante guardado (UTC), o mesmo que
+// a Planilha usa: o prazo é gravado como meia-noite de Brasília, que em UTC cai no mesmo dia.
+function contasVigentesNoMes(budgets, month, year) {
+  const idx = year * 12 + (month - 1)
+  return budgets.filter(b => {
+    if (!b.endDate) return true
+    const fim = new Date(b.endDate)
+    if (Number.isNaN(fim.getTime())) return true // prazo ilegível: na dúvida a conta continua valendo
+    return fim.getUTCFullYear() * 12 + fim.getUTCMonth() >= idx
+  })
+}
+
 // Única fonte de verdade pro "quanto das contas fixas ainda não foi pago este
 // mês" — usado pra calcular saldo disponível em /transactions/summary,
 // /transactions/dashboard e reports.js (relatório mensal + PDF + e-mail),
@@ -63,15 +78,17 @@ function computeEffectivePlan(user, now = new Date()) {
 // cairia de repente ao recarregar a página, descontando de novo contas que
 // na prática já estão em totalExpenses. Deixa de fazer qualquer diferença a
 // partir do mês seguinte (a flag nunca mais bate com o mês atual).
-function computeFixedCostsStatus({ budgets, transactions, legacyAllLaunched = false }) {
+function computeFixedCostsStatus({ budgets: todas, transactions, legacyAllLaunched = false, month, year }) {
+  // Com mês e ano, só entram as contas que ainda valem naquele mês (ver contasVigentesNoMes).
+  const budgets = month && year ? contasVigentesNoMes(todas, month, year) : todas
   const totalFixedCosts = budgets.reduce((s, b) => s + Number(b.amount), 0)
   if (legacyAllLaunched) {
-    return { totalFixedCosts, unpaidFixedCosts: 0, unpaidBudgetIds: [] }
+    return { totalFixedCosts, fixedCount: budgets.length, unpaidFixedCosts: 0, unpaidBudgetIds: [] }
   }
   const paidBudgetIds   = new Set(transactions.filter(t => t.budgetId).map(t => t.budgetId))
   const unpaidBudgets   = budgets.filter(b => !paidBudgetIds.has(b.id))
   const unpaidFixedCosts = unpaidBudgets.reduce((s, b) => s + Number(b.amount), 0)
-  return { totalFixedCosts, unpaidFixedCosts, unpaidBudgetIds: unpaidBudgets.map(b => b.id) }
+  return { totalFixedCosts, fixedCount: budgets.length, unpaidFixedCosts, unpaidBudgetIds: unpaidBudgets.map(b => b.id) }
 }
 
-module.exports = { nowBrasilia, partsBrasilia, parseDateInput, computeEffectivePlan, computeFixedCostsStatus }
+module.exports = { nowBrasilia, partsBrasilia, parseDateInput, computeEffectivePlan, computeFixedCostsStatus, contasVigentesNoMes }

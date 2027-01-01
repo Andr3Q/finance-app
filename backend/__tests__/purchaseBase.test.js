@@ -58,15 +58,16 @@ describe('buildPurchaseBase — os números que a análise cruza com a compra', 
 
   test('saldo e saúde batem com o Início (mesma fórmula: salário + entradas - fixas não pagas - saídas)', () => {
     const b = base()
-    // disponível = 15000 + 1800 - (aluguel 3500 + academia 200 + TV 100 sem pagamento) = 13000; saídas do mês = 1895
-    expect(b.balance).toBe(11105)
-    expect(b.score).toBe(85)
+    // disponível = 15000 + 1800 - (aluguel 3500 + academia 200 sem pagamento) = 13100; saídas do mês = 1895.
+    // O boleto da TV acabou em setembro: não é mais devido, então não é reservado no saldo (antes era: 11105).
+    expect(b.balance).toBe(11205)
+    expect(b.score).toBe(86)
   })
 
   test('mês atual arquivado (fechado) não entra no saldo', () => {
     const closed = transactions.map(t => (t.month === 10 ? { ...t, archived: true } : t))
     const b = base({ transactions: closed })
-    expect(b.balance).toBe(15000 - 4180) // sem lançamentos do mês: só o salário menos todas as fixas (nenhuma conta paga ainda)
+    expect(b.balance).toBe(15000 - 4080) // sem lançamentos do mês: só o salário menos as fixas que ainda valem (nenhuma conta paga ainda; a TV acabou)
   })
 
   test('sem meses fechados com movimento: usa o gasto variável que já saiu neste mês, e diz que não há histórico', () => {
@@ -120,7 +121,7 @@ describe('GET /api/analyzer/base', () => {
     asUser()
     const res = await request(app).get('/api/analyzer/base').set('Authorization', `Bearer ${makeToken()}`)
     expect(res.headers['cache-control']).toBe('no-store')
-    expect(res.body).toEqual({ income: 15000, fixedTotal: 4080, installmentsMonthly: 1000, variableAvg: 1575, monthlyCost: 5655, leftover: 8345, balance: 11105, score: 85, hasHistory: true })
+    expect(res.body).toEqual({ income: 15000, fixedTotal: 4080, installmentsMonthly: 1000, variableAvg: 1575, monthlyCost: 5655, leftover: 8345, balance: 11205, score: 86, hasHistory: true })
   })
 
   test('busca só os dados do próprio usuário e a partir de 3 meses atrás', async () => {
