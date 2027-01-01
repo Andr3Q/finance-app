@@ -121,7 +121,10 @@ export default function Calendar() {
   const paidBudgetIds  = new Set(transactions.filter(t => t.budgetId).map(t => t.budgetId))
   budgets.forEach(b => {
     const paid = paidBudgetIds.has(b.id) || (isCurrentMonth && b.paidThisMonth)
-    if (b.dueDay && !paid) push(b.dueDay, { kind: 'budget', budget: b })
+    // conta com prazo final: só vence até o mês do prazo (depois dele o Boleto não "vence" mais todo mês)
+    const fim = b.endDate ? new Date(b.endDate) : null
+    const encerrada = fim && !Number.isNaN(fim.getTime()) && fim.getUTCFullYear() * 12 + fim.getUTCMonth() < year * 12 + (month - 1)
+    if (b.dueDay && !paid && !encerrada) push(b.dueDay, { kind: 'budget', budget: b })
   })
   goals.forEach(g => {
     if (!g.deadline) return

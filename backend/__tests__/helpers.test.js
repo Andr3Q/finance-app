@@ -36,7 +36,7 @@ describe('computeFixedCostsStatus', () => {
 
   test('nenhuma conta paga: desconta o total (mesmo resultado do autoLaunched=false de antes)', () => {
     const result = computeFixedCostsStatus({ budgets: [b1, b2], transactions: [] })
-    expect(result).toEqual({ totalFixedCosts: 1320, unpaidFixedCosts: 1320, unpaidBudgetIds: ['b1', 'b2'] })
+    expect(result).toEqual({ totalFixedCosts: 1320, fixedCount: 2, unpaidFixedCosts: 1320, unpaidBudgetIds: ['b1', 'b2'] })
   })
 
   test('pagamento parcial: só desconta a conta sem transação vinculada', () => {
@@ -77,6 +77,6 @@ describe('computeFixedCostsStatus', () => {
 
   test('sem contas fixas cadastradas: tudo zero', () => {
     const result = computeFixedCostsStatus({ budgets: [], transactions: [] })
-    expect(result).toEqual({ totalFixedCosts: 0, unpaidFixedCosts: 0, unpaidBudgetIds: [] })
+    expect(result).toEqual({ totalFixedCosts: 0, fixedCount: 0, unpaidFixedCosts: 0, unpaidBudgetIds: [] })
   })
 })

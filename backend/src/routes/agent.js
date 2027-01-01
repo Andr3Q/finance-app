@@ -7,7 +7,7 @@ const prisma         = require('../lib/prisma')
 const authMiddleware = require('../middleware/auth')
 const { agentLimiter, transcribeLimiter } = require('../middleware/rateLimiter')
 const { CATEGORY_LABELS, VALID_CATEGORIES, MONTHS, UUID_REGEX, MAX_AMOUNT, TRANSACTION_PLAN_LIMITS } = require('../utils/constants')
-const { nowBrasilia, partsBrasilia, parseDateInput, computeFixedCostsStatus } = require('../utils/helpers')
+const { nowBrasilia, partsBrasilia, parseDateInput, computeFixedCostsStatus, contasVigentesNoMes } = require('../utils/helpers')
 const { payBudget } = require('../services/budgetPayment')
 const { reportError } = require('../lib/sentry')
 const { HISTORY_DAYS, DAY_MS, computeWeeklyTipStats, composeTip, buildAdvicePrompt, sanitizeAdvice } = require('../services/weeklyTip')
@@ -345,8 +345,7 @@ async function runTool(name, args, userId, effectivePlan, opts = {}) {
     // isso, uma conta já paga (presente em totalExpenses) era descontada de
     // novo aqui, inflando o "gasto" que a IA reportava pro usuário.
     const legacyAllLaunched = user?.autoLaunchMonth === month && user?.autoLaunchYear === year
-    const { unpaidFixedCosts } = computeFixedCostsStatus({ budgets, transactions: txs, legacyAllLaunched })
-    const fixedTotal    = budgets.reduce((s, b) => s + Number(b.amount), 0)
+    const { unpaidFixedCosts, totalFixedCosts: fixedTotal } = computeFixedCostsStatus({ budgets, transactions: txs, legacyAllLaunched, month, year })
     const salary        = Number(user?.salary || 0)
     // Mesmos números do Início e do Extrato: Entradas = salário + receitas do mês; Resultado = Entradas − Saídas −
     // contas fixas ainda não pagas. "balance" é o nome antigo do Resultado (mantido).
@@ -362,7 +361,7 @@ async function runTool(name, args, userId, effectivePlan, opts = {}) {
         saidas: brl(totalExpenses), contasFixasAPagar: brl(unpaidFixedCosts), resultado: brl(resultado),
       },
       transactionCount: txs.length, plan: user?.plan,
-      budgets: budgets.map(b => ({ name: b.name, amount: Number(b.amount), amountText: brl(b.amount) })),
+      budgets: contasVigentesNoMes(budgets, month, year).map(b => ({ name: b.name, amount: Number(b.amount), amountText: brl(b.amount) })), // só as que ainda valem neste mês
     }
   }
 
@@ -1049,10 +1048,10 @@ router.post('/monthly-report', withResponseTimeout(60_000), async (req, res) => 
     const [txs, budgets, user] = await Promise.all([
       prisma.transaction.findMany({
         where: { userId: req.userId, month, year, archived: false },
-        select: { type: true, amount: true, category: true, description: true },
+        select: { type: true, amount: true, category: true, description: true, budgetId: true },
       }),
       prisma.budget.findMany({ where: { userId: req.userId } }),
-      prisma.user.findUnique({ where: { id: req.userId }, select: { salary: true, name: true } }),
+      prisma.user.findUnique({ where: { id: req.userId }, select: { salary: true, name: true, autoLaunchMonth: true, autoLaunchYear: true } }),
     ])
 
     if (txs.length === 0) return res.json({ report: 'Nenhuma transação registrada neste mês.', month, year })
@@ -1060,7 +1059,9 @@ router.post('/monthly-report', withResponseTimeout(60_000), async (req, res) => 
     const totalExpenses = txs.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0)
     const totalIncome   = txs.filter(t => t.type === 'income').reduce((s, t)  => s + Number(t.amount), 0)
     const salary        = Number(user?.salary || 0)
-    const fixedCosts    = budgets.reduce((s, b) => s + Number(b.amount), 0)
+    // Mesmo resultado do Início: só desconta as contas fixas que ainda valem no mês E ainda não foram pagas (a paga já está nos gastos)
+    const legacyAllLaunched = user?.autoLaunchMonth === month && user?.autoLaunchYear === year
+    const { unpaidFixedCosts: fixedCosts } = computeFixedCostsStatus({ budgets, transactions: txs, legacyAllLaunched, month, year })
     const balance       = salary + totalIncome - fixedCosts - totalExpenses
 
     const byCategory = {}

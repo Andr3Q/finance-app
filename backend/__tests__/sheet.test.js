@@ -86,6 +86,13 @@ describe('buildSheet — colunas e seções', () => {
     expect(row(sheet(), 'fixed', 'Boleto da TV').values).toEqual([null, null, 100, 100, null])
   })
 
+  test('conta com prazo já vencido não aparece nem no mês atual (sem pagamento), e não entra no total fixo', () => {
+    const vencida = { id: 'b-vencida', name: 'Boleto antigo', amount: 250, dueDay: 3, endDate: new Date('2026-09-30T15:00:00Z') } // acabou em setembro; hoje é outubro
+    const com = buildSheet({ now: NOW, transactions, budgets: [...budgets, vencida], installments, salary: 15000 })
+    expect(row(com, 'fixed', 'Boleto antigo').values).toEqual([null, null, null, null, null])
+    expect(section(com, 'fixed').total).toEqual(section(sheet(), 'fixed').total)
+  })
+
   test('conta fixa com pagamento parcial/duplo no mês soma os pagamentos', () => {
     const extra = [...transactions, tx(10, 'expense', 'fixed', 20, 'Conta de luz (ajuste)', { budgetId: B.luz })]
     expect(row(buildSheet({ now: NOW, transactions: extra, budgets, installments, salary: 15000 }), 'fixed', 'Conta de luz').values[2]).toBe(400)

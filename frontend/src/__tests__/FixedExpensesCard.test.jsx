@@ -87,6 +87,30 @@ test('o total mensal aparece no cabeçalho do cartão e as linhas mostram o venc
   expect(screen.getByText('Sem dia de vencimento')).toBeInTheDocument()
 })
 
+test('conta com prazo final vencido fica na lista, mas não entra no total nem nas pendentes', async () => {
+  budgetAPI.list.mockResolvedValue({ data: [
+    { id: 'b1', name: 'Aluguel',   amount: 1000, paidThisMonth: false, vigenteNoMes: true },
+    { id: 'b2', name: 'Boleto TV', amount: 400,  paidThisMonth: false, vigenteNoMes: false, endDate: '2026-12-31T03:00:00Z' },
+  ] })
+
+  renderCard()
+
+  expect(await screen.findByText('Boleto TV')).toBeInTheDocument()            // continua na lista (dá para remover)
+  expect(screen.getByLabelText('Total mensal')).toHaveTextContent('R$ 1.000,00') // sem os R$ 400 da conta encerrada
+  expect(screen.getByRole('button', { name: /lançar todas como pagas/i })).toBeInTheDocument() // 1 vigente, 1 pendente = todas
+})
+
+test('se só restou conta encerrada, diz que está tudo pago em vez de oferecer lançar', async () => {
+  budgetAPI.list.mockResolvedValue({ data: [
+    { id: 'b2', name: 'Boleto TV', amount: 400, paidThisMonth: false, vigenteNoMes: false },
+  ] })
+
+  renderCard()
+
+  expect(await screen.findByText('Boleto TV')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /lançar/i })).not.toBeInTheDocument()
+})
+
 test('clicar em "Marcar como paga" chama budgetAPI.pay com o id certo e atualiza a lista', async () => {
   budgetAPI.list
     .mockResolvedValueOnce({ data: [{ id: 'b2', name: 'Claro', amount: 49, paidThisMonth: false }] })

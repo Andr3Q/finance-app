@@ -48,6 +48,12 @@ describe('Lembretes', () => {
     expect(screen.getAllByRole('switch', { checked: true })).toHaveLength(3)
   })
 
+  it('conta com prazo final vencido não aparece na lista de lembretes', async () => {
+    renderPage({ data: [...BUDGETS, { id: 'tv', name: 'Boleto TV', amount: 400, dueDay: 10, vigenteNoMes: false }] })
+    await screen.findByText('Aluguel')
+    expect(screen.queryByText('Boleto TV')).not.toBeInTheDocument()
+  })
+
   it('desligar o interruptor guarda no aparelho e não mexe nas outras contas', async () => {
     renderPage()
     fireEvent.click(await screen.findByRole('switch', { name: /Cartão de crédito/ }))

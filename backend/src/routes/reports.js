@@ -27,9 +27,8 @@ router.use(authMiddleware)
 function buildSummary(user, budgets, transactions, month, year) {
   const totalExpenses   = transactions.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0)
   const totalIncome     = transactions.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0)
-  const totalFixedCosts = budgets.reduce((s, b) => s + Number(b.amount), 0)
   const legacyAllLaunched = user.autoLaunchMonth === month && user.autoLaunchYear === year
-  const { unpaidFixedCosts } = computeFixedCostsStatus({ budgets, transactions, legacyAllLaunched })
+  const { totalFixedCosts, unpaidFixedCosts } = computeFixedCostsStatus({ budgets, transactions, legacyAllLaunched, month, year })
   const salary         = Number(user.salary)
   const totalAvailable = salary + totalIncome - unpaidFixedCosts
   const currentBalance  = totalAvailable - totalExpenses

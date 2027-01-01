@@ -94,18 +94,21 @@ function buildSheet({ now, transactions, budgets, installments, salary }) {
   const ordered = [...budgets].sort((a, b) => (a.dueDay ?? 99) - (b.dueDay ?? 99) || String(a.name).localeCompare(String(b.name), 'pt-BR'))
   const fixed = ordered.map(b => {
     const amount = Number(b.amount)
+    // a conta ainda vale neste mês? (sem prazo final: sempre; com prazo: até o mês do prazo, inclusive)
+    const ate = (m) => {
+      if (!b.endDate) return true
+      const end = new Date(b.endDate)
+      return idx(m) <= end.getUTCFullYear() * 12 + end.getUTCMonth()
+    }
     const values = months.map((m, c) => {
       if (c < ACTUAL) {
         const paid = txIn(m).filter(t => t.budgetId === b.id && t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0)
         if (paid > 0) return round2(paid)
-        return m.kind === 'current' ? round2(amount) : null // mês atual sem pagamento mostra o valor previsto da conta
+        // mês atual sem pagamento mostra o valor previsto da conta — se ela ainda vale neste mês (prazo final não vencido)
+        return m.kind === 'current' && ate(m) ? round2(amount) : null
       }
       // conta com prazo (parcelas de boleto etc.): some depois do mês final
-      if (b.endDate) {
-        const end = new Date(b.endDate)
-        const endIdx = end.getUTCFullYear() * 12 + end.getUTCMonth()
-        if (idx(m) > endIdx) return null
-      }
+      if (!ate(m)) return null
       return round2(amount)
     })
     return { id: `budget:${b.id}`, label: b.name, values, edit: { kind: 'budget', id: b.id } }

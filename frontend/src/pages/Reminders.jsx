@@ -64,7 +64,7 @@ export default function Reminders() {
   const update = (next) => { setState(next); saveReminders(next) }
 
   const rows = useMemo(() => {
-    const bills = budgets.filter(b => b.dueDay).sort((a, b) => a.dueDay - b.dueDay).map(b => {
+    const bills = budgets.filter(b => b.dueDay && b.vigenteNoMes !== false).sort((a, b) => a.dueDay - b.dueDay).map(b => {
       const s = billSetting(state, b.id)
       return { kind: 'bill', id: b.id, name: b.name, on: s.on, lead: s.lead, when: `Dia ${b.dueDay}` }
     })

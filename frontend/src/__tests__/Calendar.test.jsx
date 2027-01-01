@@ -78,6 +78,18 @@ describe('Calendário — mês e dias', () => {
     expect(screen.queryByText('Meta')).not.toBeInTheDocument()
   })
 
+  it('conta fixa com prazo final: vence até o mês do prazo e não aparece nos meses seguintes', async () => {
+    // hoje é outubro/2026; o boleto tem vencimento dia 10 e prazo final em 30/09/2026 → já não vence em outubro
+    setup({ budgets: [
+      { id: 'tv', name: 'Boleto TV', amount: 400, dueDay: 10, endDate: '2026-09-30T03:00:00.000Z' },
+      { id: 'lz', name: 'Luz', amount: 100, dueDay: 12, endDate: '2026-10-31T03:00:00.000Z' }, // o prazo é neste mês: ainda vence
+    ] })
+    await screen.findByRole('button', { name: /^12 de outubro/ })
+    const dots = (n) => [...day(n).querySelectorAll('.cl-dot')].map(d => d.className.replace('cl-dot ', ''))
+    expect(dots(10)).toEqual([])            // o boleto encerrado não vence mais
+    expect(dots(12)).toEqual(['cl-dot-out']) // a conta que acaba neste mês ainda vence
+  })
+
   it('prazo de meta aparece com bolinha própria e a legenda "Meta"', async () => {
     setup({ goals: [{ id: 'g', title: 'Viagem', targetAmount: 8000, deadline: new Date(2026, 9, 28, 12).toISOString() }] })
     expect(await screen.findByText('Meta')).toBeInTheDocument()

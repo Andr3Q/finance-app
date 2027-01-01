@@ -999,10 +999,10 @@ describe('GET /api/auth/me — lembrete de conta que vence (push), 2 dias antes'
   const flush = () => new Promise(r => setTimeout(r, 30))
   const inDays = (k) => { const now = new Date(); const dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(); return ((now.getDate() - 1 + k) % dim) + 1 }
 
-  const me = async (dueDay, over = {}) => {
+  const me = async (dueDay, over = {}, budgetOver = {}) => {
     prisma.user.findUnique.mockResolvedValue(mockUser({ notifBudgetReminder: true, budgetReminderSentAt: null, ...over }))
     // o mesmo método também busca contas encerradas (outro aviso); aqui só a consulta por dia de vencimento devolve a conta
-    prisma.budget.findMany.mockImplementation(async ({ where }) => (where && where.dueDay ? [{ id: 'b1', name: 'Aluguel', amount: 1500, dueDay }] : []))
+    prisma.budget.findMany.mockImplementation(async ({ where }) => (where && where.dueDay ? [{ id: 'b1', name: 'Aluguel', amount: 1500, dueDay, ...budgetOver }] : []))
     prisma.transaction.findMany.mockResolvedValue([])
     await request(app).get('/api/auth/me').set('Cookie', `token=${makeToken('user-123')}`)
     await flush()
@@ -1016,6 +1016,16 @@ describe('GET /api/auth/me — lembrete de conta que vence (push), 2 dias antes'
       expect(billPushes().length).toBe(1)   // em k dias: 0, 1 e 2
       expect(billPushes()[0][1].url).toBe('/contas-do-mes')
     }
+  })
+
+  test('conta com prazo final já vencido não avisa do vencimento; com prazo ainda por vir, avisa', async () => {
+    const hoje = new Date()
+    sendPushToUser.mockClear()
+    await me(inDays(1), {}, { endDate: new Date(Date.UTC(hoje.getFullYear(), hoje.getMonth() - 2, 15, 12)) }) // acabou há 2 meses
+    expect(billPushes()).toHaveLength(0)
+    sendPushToUser.mockClear()
+    await me(inDays(1), {}, { endDate: new Date(Date.UTC(hoje.getFullYear(), hoje.getMonth() + 3, 15, 12)) }) // acaba daqui a 3 meses
+    expect(billPushes()).toHaveLength(1)
   })
 
   test('conta que vence daqui a 3 dias ainda não avisa', async () => {
